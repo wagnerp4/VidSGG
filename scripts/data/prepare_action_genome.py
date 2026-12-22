@@ -94,12 +94,12 @@ def build_ag_coco_subset(root: Path, out_dir: Path, num_videos: int = 200) -> No
         vids = []
         seen = set()
         for img in data.get("images", []):
-            vid = img["file_name"].split("/")[0]
+            vid = img["file_name"].removeprefix("frames/").split("/")[0]
             if vid not in seen:
                 seen.add(vid)
                 vids.append(vid)
         keep_vids = set(vids[:num_videos])
-        keep_imgs = [im for im in data["images"] if im["file_name"].split("/")[0] in keep_vids]
+        keep_imgs = [im for im in data["images"] if im["file_name"].removeprefix("frames/").split("/")[0] in keep_vids]
         keep_img_ids = {im["id"] for im in keep_imgs}
         keep_anns = [a for a in data.get("annotations", []) if a["image_id"] in keep_img_ids]
         subset = dict(data)

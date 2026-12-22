@@ -3,7 +3,7 @@
 
 Replaces the original single-threaded ActionGenome/tools/dump_frames.py (~12h)
 with a multiprocessing worker pool extracting only the frames listed in
-annotations/frame_list.txt (or all frames with --all-frames).
+annotations/frame_list.txt (or a subset of videos via --from-coco-json / --max-videos).
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -23,7 +24,6 @@ def extract_video_frames(task: tuple[Path, Path, list[str], bool]) -> tuple[str,
         return video_path.name, 0, "missing_video"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Skip if all requested frames already exist
     if not all_frames and all((out_dir / fn).exists() for fn in frame_names):
         return video_path.name, len(frame_names), None
 
@@ -31,6 +31,7 @@ def extract_video_frames(task: tuple[Path, Path, list[str], bool]) -> tuple[str,
         cmd = [
             "ffmpeg", "-hide_banner", "-loglevel", "error",
             "-i", str(video_path),
+            "-start_number", "1",
             str(out_dir / "%06d.png"),
         ]
         res = subprocess.run(cmd, capture_output=True, text=True)
@@ -38,10 +39,6 @@ def extract_video_frames(task: tuple[Path, Path, list[str], bool]) -> tuple[str,
             return video_path.name, 0, res.stderr.strip()
         return video_path.name, len(list(out_dir.glob("*.png"))), None
 
-    # Extract only needed frame indices using select filter (1-indexed filenames in AG -> 0-indexed ffmpeg n)
-    indices = sorted({int(Path(fn).stem) - 1 for fn in frame_names})
-    # For safety and exact frame numbering matching official Action Genome toolkit,
-    # dump to a temp pattern then keep only annotated frames.
     tmp_dir = out_dir / "_tmp"
     tmp_dir.mkdir(exist_ok=True)
     cmd = [
@@ -71,9 +68,11 @@ def extract_video_frames(task: tuple[Path, Path, list[str], bool]) -> tuple[str,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Parallel Action Genome frame extractor")
-    parser.add_argument("--data-root", type=Path, required=True, help="Root containing videos/ and annotations/frame_list.txt")
-    parser.add_argument("--frames-out", type=Path, default=None, help="Output frames dir (default: <data-root>/frames; tip: use native ext4 on WSL)")
-    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) // 2))
+    parser.add_argument("--data-root", type=Path, default=Path("/home/philipp/data/action_genome"))
+    parser.add_argument("--frames-out", type=Path, default=None, help="Output frames dir (default: <data-root>/frames)")
+    parser.add_argument("--from-coco-json", type=Path, default=None, help="Restrict extraction to videos appearing in a COCO JSON (e.g. ag_test_coco_style.json)")
+    parser.add_argument("--max-videos", type=int, default=0, help="Extract at most N videos (0 = all)")
+    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 8) // 2))
     parser.add_argument("--all-frames", action="store_true")
     args = parser.parse_args()
 
@@ -91,21 +90,39 @@ def main() -> None:
             vid, frm = line.split("/")
             by_video[vid].append(frm)
 
+    if args.from_coco_json:
+        data = json.loads(args.from_coco_json.read_text(encoding="utf-8"))
+        keep_order = []
+        seen = set()
+        for img in data.get("images", []):
+            fn = img["file_name"].removeprefix("frames/")
+            vid = fn.split("/")[0]
+            if vid not in seen and vid in by_video:
+                seen.add(vid)
+                keep_order.append(vid)
+        video_keys = keep_order
+    else:
+        video_keys = sorted(by_video.keys())
+
+    if args.max_videos > 0:
+        video_keys = video_keys[: args.max_videos]
+
     tasks = [
-        (vid_dir / vid, out_root / vid, frms, args.all_frames)
-        for vid, frms in sorted(by_video.items())
+        (vid_dir / vid, out_root / vid, by_video[vid], args.all_frames)
+        for vid in video_keys
     ]
 
     total_kept = 0
     errors = 0
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
         futs = [ex.submit(extract_video_frames, t) for t in tasks]
-        for fut in tqdm(as_completed(futs), total=len(futs), desc="Extracting AG frames"):
+        for fut in tqdm(as_completed(futs), total=len(futs), desc=f"Extracting {len(tasks)} AG videos"):
             vid, kept, err = fut.result()
             total_kept += kept
             if err:
                 errors += 1
-                tqdm.write(f"[ERR] {vid}: {err}")
+                if errors <= 10:
+                    tqdm.write(f"[ERR] {vid}: {err}")
 
     print(f"Done! Extracted {total_kept} frames across {len(tasks)} videos (errors={errors}).")
 
