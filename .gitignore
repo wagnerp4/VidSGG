@@ -1,0 +1,43 @@
+# Byte-compiled / Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+.uv-cache/
+
+# Data, checkpoints, and outputs
+/data/
+/exps/
+/output/
+/outputs/
+/checkpoints/
+/runs/
+*.pth
+*.pt
+*.tar
+*.ckpt
+*.pkl
+*.h5
+*.mp4
+*.avi
+
+# Cloned upstream reference repos (fetched via scripts/setup/fetch_baselines.sh)
+third_party/*
+!third_party/.gitkeep
+
+# Logs & caches
+*.log
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db
