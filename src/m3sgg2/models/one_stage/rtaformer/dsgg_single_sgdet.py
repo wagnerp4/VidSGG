@@ -9,6 +9,7 @@ from m3sgg2.models.one_stage.common.misc import (NestedTensor, nested_tensor_fro
 from .cdn_single_sgdet import build_cdn
 
 from .backbone import build_backbone
+from m3sgg2.models.one_stage.common.losses import attn_cross_entropy
 from .matcher import build_matcher
 
 class CDNDSGG(nn.Module):
@@ -240,7 +241,7 @@ class SetCriterionDSGG(nn.Module):
         target_contacting_classes = target_contacting_classes_o
 
         target_attn_labels = torch.where(target_attn_classes)[1]
-        loss_attn_ce = F.cross_entropy(attn_logits, target_attn_labels)
+        loss_attn_ce = attn_cross_entropy(attn_logits, target_attn_labels)
         loss_spatial_ce = self._neg_loss(spatial_probs, target_spatial_classes, alpha=self.alpha)
         loss_contacting_ce = self._neg_loss(contacting_probs, target_contacting_classes, alpha=self.alpha)
 
