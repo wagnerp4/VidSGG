@@ -84,10 +84,12 @@ class DSGGDataset(TvCocoDetection):
         if num_objs <= 0 or (classes == 1).sum() == 0:
             target['obj_labels'] = torch.zeros((0,), dtype=torch.int64)
             target['sub_boxes'] = torch.zeros((0, 4), dtype=torch.float32)
+            target['sub_labels'] = torch.zeros((0,), dtype=torch.int64)
             target['obj_boxes'] = torch.zeros((0, 4), dtype=torch.float32)
         else:
             target['obj_labels'] = target['labels'][1:]
             target['sub_boxes'] = target['boxes'][0].repeat((num_objs, 1))
+            target['sub_labels'] = torch.ones(target['sub_boxes'].shape[0], dtype=torch.int64)  # subject = person (UNO)
             target['obj_boxes'] = target['boxes'][1:]
         return target
 

@@ -134,6 +134,7 @@ class ConvertCocoPolysToMask(object):
         if num_objs <= 0 or (labels == 1).sum() == 0:
             target['obj_labels'] = torch.zeros((0,), dtype=torch.int64)
             target['sub_boxes'] = torch.zeros((0, 4), dtype=torch.float32)
+            target['sub_labels'] = torch.zeros((0,), dtype=torch.int64)
             target['obj_boxes'] = torch.zeros((0, 4), dtype=torch.float32)
             target['attn_labels'] = torch.zeros((0, 3), dtype=torch.float32)
             target['spatial_labels'] = torch.zeros((0, 6), dtype=torch.float32)
@@ -142,6 +143,7 @@ class ConvertCocoPolysToMask(object):
 
         target['obj_labels'] = labels[1:]
         target['sub_boxes'] = boxes[0].repeat((num_objs, 1))
+        target['sub_labels'] = torch.ones(target['sub_boxes'].shape[0], dtype=torch.int64)  # subject = person (UNO)
         target['obj_boxes'] = boxes[1:]
 
         target['attn_labels'] = rel["attn_labels"].to(torch.float32)

@@ -88,6 +88,23 @@ def run_steps(model, loss_fn, steps: int = 2) -> tuple[list[str], list[str]]:
     return unmoved, frozen_moved
 
 
+def rtaformer_pair_loss(model, criterion, samples, cur: list, prev: list) -> torch.Tensor:
+    """Upstream train_one_epoch_spatial loss: `samples` holds [cur frames, prev frames] along
+    the batch dim; both halves get the contrastive loss against each other, losses averaged."""
+    b = len(cur)
+    out = model(samples)
+    out_t = {k: v[:b] for k, v in out.items() if torch.is_tensor(v)}
+    out_p = {k: v[b:] for k, v in out.items() if torch.is_tensor(v)}
+    out_t["aux_outputs"] = [{k: v[:b] for k, v in a.items()} for a in out["aux_outputs"]]
+    out_p["aux_outputs"] = [{k: v[b:] for k, v in a.items()} for a in out["aux_outputs"]]
+    out_t.update(proj_features_prev=out_p["proj_features"], prev_targets=prev)
+    out_p.update(proj_features_prev=out_t["proj_features"], prev_targets=cur)
+    loss_t, loss_p = criterion(out_t, cur), criterion(out_p, prev)
+    assert loss_t["loss_contrastive"] != 0, "contrastive path was skipped"
+    loss_dict = {k: (loss_t[k] + loss_p[k]) / 2 for k in loss_t}
+    return weighted_loss(loss_dict, criterion.weight_dict)
+
+
 def test_rtaformer_spatial_training_step():
     """Mirror upstream train_one_epoch_spatial: t and t_prev share a batch, losses are averaged."""
     torch.manual_seed(0)
@@ -99,17 +116,7 @@ def test_rtaformer_spatial_training_step():
     prev = [{**cur[0], "obj_boxes": cur[0]["obj_boxes"] + shift}]
 
     def loss_fn():
-        out = model(images(2, RTA_IMG))  # [cur, prev] stacked along the batch dim
-        out_t = {k: v[:1] for k, v in out.items() if torch.is_tensor(v)}
-        out_p = {k: v[1:] for k, v in out.items() if torch.is_tensor(v)}
-        out_t["aux_outputs"] = [{k: v[:1] for k, v in a.items()} for a in out["aux_outputs"]]
-        out_p["aux_outputs"] = [{k: v[1:] for k, v in a.items()} for a in out["aux_outputs"]]
-        out_t.update(proj_features_prev=out_p["proj_features"], prev_targets=prev)
-        out_p.update(proj_features_prev=out_t["proj_features"], prev_targets=cur)
-        loss_t, loss_p = criterion(out_t, cur), criterion(out_p, prev)
-        assert loss_t["loss_contrastive"] != 0, "contrastive path was skipped"
-        loss_dict = {k: (loss_t[k] + loss_p[k]) / 2 for k in loss_t}
-        return weighted_loss(loss_dict, criterion.weight_dict)
+        return rtaformer_pair_loss(model, criterion, images(2, RTA_IMG), cur, prev)
 
     unmoved, frozen_moved = run_steps(model, loss_fn)
     assert not any(p.requires_grad for p in model.backbone.parameters()), "DINOv2 must be frozen"

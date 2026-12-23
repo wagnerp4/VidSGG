@@ -1,5 +1,6 @@
 """End-to-end forward-pass smoke tests for ported RTAformer, OED, and UNO models."""
 
+import os
 from pathlib import Path
 import pytest
 import torch
@@ -133,8 +134,10 @@ def test_uno_pointer_sgdet_forward_pass():
 
 def test_rtaformer_official_checkpoint_strict_load():
     """Verify exact state_dict compatibility against official RTAformer temporal_ViT-S.pth if present."""
-    ckpt_path = Path("/mnt/f/DATA/VIDEO/checkpoints/rtaformer/temporal_ViT-S.pth")
-    if not ckpt_path.exists():
+    dirs = [os.environ.get("M3SGG2_CKPT_DIR", ""), "~/data/checkpoints/rtaformer", "/mnt/f/DATA/VIDEO/checkpoints/rtaformer"]
+    found = [Path(d).expanduser() / "temporal_ViT-S.pth" for d in dirs if d]
+    ckpt_path = next((p for p in found if p.exists()), None)
+    if ckpt_path is None:
         pytest.skip("Official RTAformer temporal_ViT-S.pth checkpoint not downloaded locally")
 
     model, _, _ = build_one_stage_model(
