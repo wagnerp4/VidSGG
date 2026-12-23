@@ -18,6 +18,7 @@ import pdb
 from .backbone import build_backbone
 from .matcher import build_matcher
 from .cdn_multi_xcls import build_cdn
+from m3sgg2.models.one_stage.common.losses import safe_cross_entropy
 
 
 class CDNDSGG(nn.Module):
@@ -285,7 +286,7 @@ class SetCriterionDSGG(nn.Module):
         target_contacting_classes = target_contacting_classes_o
 
         target_attn_labels = torch.where(target_attn_classes)[1]
-        loss_attn_ce = F.cross_entropy(attn_logits, target_attn_labels)
+        loss_attn_ce = safe_cross_entropy(attn_logits, target_attn_labels)
         loss_spatial_ce = self._neg_loss(spatial_probs, target_spatial_classes, alpha=self.alpha)
         loss_contacting_ce = self._neg_loss(contacting_probs, target_contacting_classes, alpha=self.alpha)
         

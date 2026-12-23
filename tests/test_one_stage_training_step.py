@@ -146,9 +146,99 @@ def test_ag_target_matches_coco_ag_shapes():
     assert t["spatial_labels"].shape == (n, 6) and t["contacting_labels"].shape == (n, 17)
 
 
+SMALL_IMG = 224  # ResNet-50 (OED) and UNO's DINOv2 accept any multiple of 14/32 here
+TINY_OED = {
+    "backbone": "resnet50",
+    "pretrained_backbone": False,
+    "dsgg_task": "sgdet",
+    "enc_layers": 1,
+    "dec_layers_hopd": 2,
+    "dec_layers_interaction": 2,
+    "device": "cpu",
+}
+TINY_UNO = {
+    "use_pointer_matching": True,
+    "dino_type": "vit_small",
+    "img_size": SMALL_IMG,
+    "num_object_slots": 8,
+    "num_relation_slots": 6,
+    "slot_iters": 2,
+    "slot_hidden_dim": 64,
+    "device": "cpu",
+}
+
+
+def test_oed_spatial_training_step():
+    """Upstream train_spatial_sgdet: R50 backbone (lr_backbone > 0) and the DETR decoders train."""
+    torch.manual_seed(0)
+    model, criterion, _ = build_one_stage_model(
+        "oed", dataset_file="ag_single", num_queries=8, **TINY_OED
+    )
+    model.train()
+
+    def loss_fn():
+        out = model(images(1, SMALL_IMG))
+        return weighted_loss(criterion(out, [ag_target(seed=4)]), criterion.weight_dict)
+
+    unmoved, frozen_moved = run_steps(model, loss_fn)
+    assert unmoved == [], unmoved
+    assert frozen_moved == []
+
+
+def test_oed_temporal_training_step_freezes_spatial_stage():
+    """Upstream train_temporal_sgdet: --freeze_mode 1 --query_temporal_interaction, bs=1."""
+    torch.manual_seed(0)
+    model, criterion, _ = build_one_stage_model(
+        "oed",
+        dataset_file="ag_multi",
+        num_queries=100,
+        num_ref_frames=2,
+        dec_layers_temporal=1,
+        **TINY_OED,
+    )
+    for name, p in model.named_parameters():
+        p.requires_grad = "temporal" in name or "semantic_pos" in name
+    model.train()
+    assert any(p.requires_grad for p in model.parameters()), "freeze rule left nothing trainable"
+
+    def loss_fn():
+        out = model(images(3, SMALL_IMG))  # current frame + 2 reference frames along the batch dim
+        return weighted_loss(criterion(out, [ag_target(seed=5)]), criterion.weight_dict)
+
+    unmoved, frozen_moved = run_steps(model, loss_fn)
+    assert unmoved == [], unmoved
+    assert frozen_moved == []
+
+
+def test_uno_pointer_training_step():
+    """UNO trains the slot/pointer heads; its DINOv2 backbone stays frozen."""
+    torch.manual_seed(0)
+    model, criterion, _ = build_one_stage_model("uno", **TINY_UNO)
+    model.train()
+
+    def loss_fn():
+        out = model(images(1, SMALL_IMG))
+        return weighted_loss(criterion(out, [ag_target(seed=6)]), criterion.weight_dict)
+
+    unmoved, frozen_moved = run_steps(model, loss_fn)
+    assert unmoved == [], unmoved
+    assert frozen_moved == []
+
+
+CRITERION_CASES = {
+    "rtaformer": (dict(stage="spatial", **TINY_RTA), RTA_IMG),
+    "oed": (dict(dataset_file="ag_single", num_queries=8, **TINY_OED), SMALL_IMG),
+    "uno": (TINY_UNO, SMALL_IMG),
+}
+
+
+@pytest.mark.parametrize("name", CRITERION_CASES)
 @pytest.mark.parametrize("num_objs", [0, 1, 4])
-def test_rtaformer_criterion_handles_object_counts(num_objs):
-    model, criterion, _ = build_one_stage_model("rtaformer", stage="spatial", **TINY_RTA)
-    out = model(images(1, RTA_IMG))
-    loss = weighted_loss(criterion(out, [ag_target(num_objs=num_objs)]), criterion.weight_dict)
-    assert torch.isfinite(loss)
+def test_criterion_is_finite_for_any_object_count(name, num_objs):
+    """0 objects happens in real batches (no annotated objects, or all cropped away)."""
+    kwargs, size = CRITERION_CASES[name]
+    model, criterion, _ = build_one_stage_model(name, **kwargs)
+    out = model(images(1, size))
+    loss_dict = criterion(out, [ag_target(num_objs=num_objs)])
+    bad = [k for k, v in loss_dict.items() if not torch.isfinite(torch.as_tensor(v)).all()]
+    assert bad == [], bad

@@ -19,6 +19,7 @@ from m3sgg2.models.one_stage.uno.backbone import build_backbone, MLPProjector
 from m3sgg2.models.one_stage.uno.slot_attention import SlotAttention
 from functools import partial
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Tuple, Union
+from m3sgg2.models.one_stage.common.losses import safe_cross_entropy
 
 # === Utility Functions for Monkey-Patching ===
 def unpack_tuple(fn: Callable[[Any], Tuple[Any]]) -> Callable[[Any], Any]:
@@ -287,7 +288,7 @@ class SetCriterionPointerDSGG(nn.Module):
         ## -----------------------------------
 
         target_attn_labels = torch.where(target_attn_classes)[1]
-        loss_attn_ce = F.cross_entropy(attn_logits, target_attn_labels)
+        loss_attn_ce = safe_cross_entropy(attn_logits, target_attn_labels)
         loss_spatial_ce = self._neg_loss(spatial_probs, target_spatial_classes, alpha=self.alpha)
         loss_contacting_ce = self._neg_loss(contacting_probs, target_contacting_classes, alpha=self.alpha)
         
@@ -361,8 +362,8 @@ class SetCriterionPointerDSGG(nn.Module):
         # print(src_oidx.shape)
         # print(target_oidx_classes.shape)
         
-        loss_s = F.cross_entropy(src_sidx.transpose(1, 2), target_sidx_classes, ignore_index=-1)
-        loss_o = F.cross_entropy(src_oidx.transpose(1, 2), target_oidx_classes, ignore_index=-1)
+        loss_s = safe_cross_entropy(src_sidx.transpose(1, 2), target_sidx_classes, ignore_index=-1)
+        loss_o = safe_cross_entropy(src_oidx.transpose(1, 2), target_oidx_classes, ignore_index=-1)
         losses = {'loss_sidx': loss_s, 'loss_oidx': loss_o}
 
         if log:

@@ -1,7 +1,6 @@
 import torch
 from scipy.optimize import linear_sum_assignment
 from torch import nn
-import pdb
 
 class HungarianMatcherPointerDSGG(nn.Module):
     def __init__(self, cost_rel_class: float = 1, cost_pointer: float = 1):
@@ -63,7 +62,7 @@ class HungarianMatcherPointerDSGG(nn.Module):
 
             # find which gt boxes match the h, o boxes in the pair
             k_idx, bbox_idx = indices[b]
-            k_idx, bbox_idx = k_idx.cuda(), bbox_idx.cuda()
+            k_idx, bbox_idx = k_idx.to(tgt_boxes.device), bbox_idx.to(tgt_boxes.device)
 
             sbox_with_cls = torch.cat([tgt_sub_boxes, tgt_sub_labels.unsqueeze(-1)], dim=1)
             obox_with_cls = torch.cat([tgt_obj_boxes, tgt_obj_labels.unsqueeze(-1)], dim=1)
@@ -79,7 +78,10 @@ class HungarianMatcherPointerDSGG(nn.Module):
 
             # obtain ground truth indices for h
             if len(s_match_indices) != len(o_match_indices):
-                pdb.set_trace()
+                raise ValueError(
+                    f"subject/object box matches differ ({len(s_match_indices)} vs "
+                    f"{len(o_match_indices)}); check sub_boxes/obj_boxes against boxes"
+                )
 
             for s_match_idx, o_match_idx in zip(s_match_indices, o_match_indices):
                 sbox_idx, S_bbox_idx = s_match_idx

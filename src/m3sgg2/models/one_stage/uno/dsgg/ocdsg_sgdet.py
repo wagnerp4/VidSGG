@@ -19,6 +19,7 @@ from m3sgg2.models.one_stage.uno.slot_attention import SlotAttention
 from m3sgg2.models.one_stage.common.position_encoding import build_position_encoding
 from functools import partial
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Tuple, Union
+from m3sgg2.models.one_stage.common.losses import safe_cross_entropy
 
 # === Utility Functions for Monkey-Patching ===
 def unpack_tuple(fn: Callable[[Any], Tuple[Any]]) -> Callable[[Any], Any]:
@@ -218,7 +219,7 @@ class SetCriterionDSGG(nn.Module):
         ## -----------------------------------
 
         target_attn_labels = torch.where(target_attn_classes)[1]
-        loss_attn_ce = F.cross_entropy(attn_logits, target_attn_labels)
+        loss_attn_ce = safe_cross_entropy(attn_logits, target_attn_labels)
         loss_spatial_ce = self._neg_loss(spatial_probs, target_spatial_classes, alpha=self.alpha)
         loss_contacting_ce = self._neg_loss(contacting_probs, target_contacting_classes, alpha=self.alpha)
         
