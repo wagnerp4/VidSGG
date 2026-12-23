@@ -22,17 +22,26 @@ Clean, modern successor to [`wagnerp4/m3sgg`](https://github.com/wagnerp4/m3sgg)
 # 1. Create Python 3.10 environment with uv
 uv venv --python 3.10
 source .venv/bin/activate
-uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+
+# 2. Install PyTorch
+# macOS (Apple Silicon / MPS) or CPU:
+uv pip install torch torchvision
+# Linux CUDA (Ampere+ / vast.ai):
+# uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# Linux older Pascal GPU (e.g. GTX 1060 sm_61):
+# uv pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu124
+
+# 3. Install m3sgg2 in editable mode with dev tools
 uv pip install -e ".[dev]"
 
-# 2. Run unit tests (canonical evaluator, ImparTail loss, config/registry)
-pytest
+# 4. Run unit tests (canonical evaluator, ImparTail loss, RTAformer/UNO/OED forward passes)
+pytest -v
 
-# 3. Fetch upstream SOTA reference repositories into third_party/
+# 5. (Optional) Fetch upstream SOTA reference repositories into third_party/
 bash scripts/setup/fetch_baselines.sh
 
-# 4. Verify Action Genome dataset layout (master archive on F:\DATA\VIDEO\action_genome)
-python scripts/data/prepare_action_genome.py --data-root /mnt/f/DATA/VIDEO/action_genome --check
+# 6. (Optional) Verify Action Genome dataset layout
+python scripts/data/prepare_action_genome.py --data-root /path/to/action_genome --check
 ```
 
 ## Reproduction & Research Roadmap
