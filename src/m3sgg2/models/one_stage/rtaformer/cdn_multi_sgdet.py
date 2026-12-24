@@ -119,14 +119,29 @@ class CDN(nn.Module):
                 nn.init.xavier_uniform_(p)
 
     def forward(self, src, mask, query_embed, pos_embed, class_embed_dict=None):
-        obj_class_embed = class_embed_dict['obj_class_embed']
-        attn_class_embed = class_embed_dict['attn_class_embed']
-        spatial_class_embed = class_embed_dict['spatial_class_embed']
-        contacting_class_embed = class_embed_dict['contacting_class_embed']
-
         assert src.dim() == 5, f"Expected 5D input [N, B, C, H, W], got {src.shape}"
         num_frames, bs, c, h, w = src.shape
         assert num_frames == self.num_ref_frames + 1, f"Expected {self.num_ref_frames+1} frames, got {num_frames}"
+
+        last_ins_hs, last_rel_hs, ins_attn_weight, rel_attn_weight, memory = self.spatial(
+            src, mask, query_embed, pos_embed)
+        final_ins_hs, final_rel_hs, temporal_weights_dict = self.temporal(
+            last_ins_hs, last_rel_hs, class_embed_dict)
+
+        target_batch_indices = torch.arange(bs, device=src.device)
+
+        target_ins_attn = ins_attn_weight[target_batch_indices].view(bs, self.num_queries, h, w)
+        target_rel_attn = rel_attn_weight[target_batch_indices].view(bs, self.num_queries, h, w)
+
+        target_memory = memory[:, target_batch_indices, :].permute(1, 2, 0).view(bs, c, h, w)
+
+        return final_ins_hs, final_rel_hs, target_ins_attn, target_rel_attn, target_memory, temporal_weights_dict
+
+    def spatial(self, src, mask, query_embed, pos_embed):
+        """Per-frame stage (frozen during temporal training): encoder, instance decoder and
+        interaction decoder, each frame on its own. Returns the last-layer instance and relation
+        query states as [B, F, Q, d] with frame 0 = current, plus attention maps and memory."""
+        num_frames, bs, c, h, w = src.shape
 
         src_flat = src.reshape(num_frames * bs, c, h, w)
         mask_flat = mask.reshape(num_frames * bs, h, w)
@@ -151,11 +166,6 @@ class CDN(nn.Module):
         last_ins_hs = hopd_out[-1].transpose(0, 1)
         last_ins_hs = last_ins_hs.view(num_frames, bs, self.num_queries, self.d_model).transpose(0, 1)
 
-        cur_ins_hs = last_ins_hs[:, 0, :, :]
-        ref_ids = list(range(1, num_frames))
-        ref_ins_hs = last_ins_hs[:, ref_ids, :, :]
-        ref_concat_hs = ref_ins_hs.flatten(1, 2)
-
         interaction_query_embed = hopd_out[-1]
         interaction_tgt = torch.zeros_like(interaction_query_embed)
 
@@ -168,6 +178,22 @@ class CDN(nn.Module):
 
         last_rel_hs = interaction_decoder_out[-1].transpose(0, 1)
         last_rel_hs = last_rel_hs.view(num_frames, bs, self.num_queries, self.d_model).transpose(0, 1)
+        return last_ins_hs, last_rel_hs, ins_attn_weight, rel_attn_weight, memory
+
+    def temporal(self, last_ins_hs, last_rel_hs, class_embed_dict):
+        """Temporal transition stage on per-frame query states [B, F, Q, d] (frame 0 = current,
+        then the reference frames in reference_offsets order). These states are all that a
+        spatial-output cache has to store."""
+        obj_class_embed = class_embed_dict['obj_class_embed']
+        attn_class_embed = class_embed_dict['attn_class_embed']
+        spatial_class_embed = class_embed_dict['spatial_class_embed']
+        contacting_class_embed = class_embed_dict['contacting_class_embed']
+        num_frames = last_ins_hs.shape[1]
+
+        cur_ins_hs = last_ins_hs[:, 0, :, :]
+        ref_ids = list(range(1, num_frames))
+        ref_ins_hs = last_ins_hs[:, ref_ids, :, :]
+        ref_concat_hs = ref_ins_hs.flatten(1, 2)
 
         cur_rel_hs = last_rel_hs[:, 0, :, :]
         ref_rel_hs = last_rel_hs[:, ref_ids, :, :]
@@ -274,15 +300,7 @@ class CDN(nn.Module):
 
         final_ins_hs = cur_ins_hs
         final_rel_hs = cur_rel_hs
-
-        target_batch_indices = torch.arange(bs, device=src.device)
-
-        target_ins_attn = ins_attn_weight[target_batch_indices].view(bs, self.num_queries, h, w)
-        target_rel_attn = rel_attn_weight[target_batch_indices].view(bs, self.num_queries, h, w)
-
-        target_memory = memory[:, target_batch_indices, :].permute(1, 2, 0).view(bs, c, h, w)
-
-        return final_ins_hs, final_rel_hs, target_ins_attn, target_rel_attn, target_memory, temporal_weights_dict
+        return final_ins_hs, final_rel_hs, temporal_weights_dict
 
 
 class TransformerEncoder(nn.Module):

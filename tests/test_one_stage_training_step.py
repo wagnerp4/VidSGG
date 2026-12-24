@@ -249,3 +249,28 @@ def test_criterion_is_finite_for_any_object_count(name, num_objs):
     loss_dict = criterion(out, [ag_target(num_objs=num_objs)])
     bad = [k for k, v in loss_dict.items() if not torch.isfinite(torch.as_tensor(v)).all()]
     assert bad == [], bad
+
+
+def test_rtaformer_forward_from_cached_states_matches_forward():
+    """spatial_states() per frame + forward_from_states() must equal forward() on the clip:
+    the contract a spatial-output cache relies on."""
+    torch.manual_seed(0)
+    model, _, _ = build_one_stage_model("rtaformer", stage="temporal", num_ref_frames=2, **TINY_RTA)
+    model.eval()
+    clip = images(1, RTA_IMG, channels=3 * 3)
+    with torch.no_grad():
+        out = model(clip)
+        frames = images(3, RTA_IMG)
+        frames.tensors = clip.tensors.view(3, 3, RTA_IMG, RTA_IMG)  # the clip's frames, one per row
+        ins, rel = model.spatial_states(frames)
+        cached = model.forward_from_states(ins[None], rel[None])
+    assert ins.shape == (3, TINY_RTA["num_queries"], 256)
+    for key in (
+        "pred_obj_logits",
+        "pred_sub_boxes",
+        "pred_obj_boxes",
+        "pred_attn_logits",
+        "pred_spatial_logits",
+        "pred_contacting_logits",
+    ):
+        torch.testing.assert_close(cached[key], out[key], rtol=1e-4, atol=1e-5)

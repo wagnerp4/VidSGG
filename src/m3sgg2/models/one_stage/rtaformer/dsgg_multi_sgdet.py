@@ -58,28 +58,44 @@ class CDNDSGG(nn.Module):
         _, C_f, H_f, W_f = src.shape
         transformer_input = src.view(B, num_frames, C_f, H_f, W_f).permute(1, 0, 2, 3, 4)
 
-        embed_dict = {'obj_class_embed': self.obj_class_embed, 'attn_class_embed': self.attn_class_embed,
-                      'spatial_class_embed': self.spatial_class_embed, 'contacting_class_embed': self.contacting_class_embed,
-                      'sub_bbox_embed': self.sub_bbox_embed, 'obj_bbox_embed': self.obj_bbox_embed}
-
         hopd_out, interaction_decoder_out, ins_attn_weights, rel_attn_weights, _, temporal_weights = self.transformer(
-            transformer_input, mask, self.query_embed.weight, pos[-1], embed_dict)
+            transformer_input, mask, self.query_embed.weight, pos[-1], self._embed_dict())
 
-        outputs_sub_coord = self.temporal_sub_bbox_embed(hopd_out).sigmoid()
-        outputs_obj_coord = self.temporal_obj_bbox_embed(hopd_out).sigmoid()
-        outputs_obj_class = self.temporal_obj_class_embed(hopd_out)
+        out = self._heads(hopd_out, interaction_decoder_out)
+        out.update(ins_attn_weight=ins_attn_weights, rel_attn_weight=rel_attn_weights,
+                   temporal_weights=temporal_weights)
+        return out
 
-        outputs_attn_class = self.temporal_attn_class_embed(interaction_decoder_out)
-        outputs_spatial_class = self.temporal_spatial_class_embed(interaction_decoder_out)
-        outputs_contacting_class = self.temporal_contacting_class_embed(interaction_decoder_out)
+    def _embed_dict(self):
+        return {'obj_class_embed': self.obj_class_embed, 'attn_class_embed': self.attn_class_embed,
+                'spatial_class_embed': self.spatial_class_embed, 'contacting_class_embed': self.contacting_class_embed,
+                'sub_bbox_embed': self.sub_bbox_embed, 'obj_bbox_embed': self.obj_bbox_embed}
 
-        out = {'pred_obj_logits': outputs_obj_class, 'pred_sub_boxes': outputs_sub_coord,
-               'pred_obj_boxes': outputs_obj_coord, 'pred_attn_logits': outputs_attn_class,
-               'pred_spatial_logits': outputs_spatial_class, 'pred_contacting_logits': outputs_contacting_class,
-               'ins_attn_weight': ins_attn_weights, 'rel_attn_weight': rel_attn_weights,
-               'temporal_weights': temporal_weights
-               }
+    def _heads(self, hopd_out, interaction_decoder_out):
+        return {'pred_obj_logits': self.temporal_obj_class_embed(hopd_out),
+                'pred_sub_boxes': self.temporal_sub_bbox_embed(hopd_out).sigmoid(),
+                'pred_obj_boxes': self.temporal_obj_bbox_embed(hopd_out).sigmoid(),
+                'pred_attn_logits': self.temporal_attn_class_embed(interaction_decoder_out),
+                'pred_spatial_logits': self.temporal_spatial_class_embed(interaction_decoder_out),
+                'pred_contacting_logits': self.temporal_contacting_class_embed(interaction_decoder_out)}
 
+    @torch.no_grad()
+    def spatial_states(self, frames: NestedTensor):
+        """Per-frame instance and relation query states [N, Q, d] for N independent frames
+        [N, 3, H, W]: what the frozen spatial stage feeds the temporal stage. Cache these."""
+        features, pos = self.backbone(frames)
+        src, mask = features[-1].decompose()
+        src = self.input_proj(src)
+        ins, rel = self.transformer.spatial(src[None], mask[None], self.query_embed.weight, pos[-1][None])[:2]
+        return ins[:, 0], rel[:, 0]
+
+    def forward_from_states(self, ins_hs, rel_hs):
+        """Temporal stage + heads from cached spatial states [B, F, Q, d] (frame 0 = current,
+        then the reference frames in reference_offsets order). Equals forward() on the images."""
+        hopd_out, interaction_decoder_out, temporal_weights = self.transformer.temporal(
+            ins_hs, rel_hs, self._embed_dict())
+        out = self._heads(hopd_out, interaction_decoder_out)
+        out['temporal_weights'] = temporal_weights
         return out
 
     def set_frozen_spatial_eval(self):
