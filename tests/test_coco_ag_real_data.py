@@ -173,3 +173,31 @@ def test_evaluators_agree_on_real_rtaformer_predictions():
         got = ours[c].summarize()
         for key, value in upstream.print_stats().items():
             assert got[key] == pytest.approx(100.0 * float(value), abs=1e-6), f"{c} {key}"
+
+
+def test_spatial_cache_reproduces_live_clips(tmp_path):
+    """Cached states (float16) through forward_from_states must match the live image path."""
+    from m3sgg2.datasets.rtaformer_cache import CachedClipDataset, build_cache
+
+    torch.manual_seed(0)
+    model, _, _ = build_one_stage_model("rtaformer", stage="temporal", num_ref_frames=4, **TINY_RTA)
+    model.eval()
+    build_cache(model, AG_PATH, "test", tmp_path, "cpu", batch_size=4, num_workers=0, max_videos=1)
+    cached = CachedClipDataset(tmp_path, num_ref_frames=4)
+    live = build_ag_multi("val", SimpleNamespace(ag_path=str(AG_PATH), num_ref_frames=4, eval=True))
+    for i in (0, 5):  # video start (references clamp to the edge) and mid-video
+        ins, rel, target = cached[i]
+        img, live_target = live[i]
+        assert target["img_path"] == live_target["img_path"]
+        with torch.no_grad():
+            got = model.forward_from_states(ins[None], rel[None])
+            want = model(batch(img))
+        for key in (
+            "pred_obj_logits",
+            "pred_obj_boxes",
+            "pred_attn_logits",
+            "pred_contacting_logits",
+        ):
+            torch.testing.assert_close(
+                got[key], want[key], rtol=0, atol=2e-2, msg=f"{key} frame {i}"
+            )
