@@ -123,3 +123,53 @@ def test_single_frame_models_train_on_real_frame(single_val, name, kwargs):
     )
     assert unmoved == [], unmoved
     assert frozen_moved == []
+
+
+CKPT_DIRS = [
+    os.environ.get("M3SGG2_CKPT_DIR", ""),
+    "~/data/checkpoints/rtaformer",
+    "/mnt/f/DATA/VIDEO/checkpoints/rtaformer",
+]
+CKPT = next(
+    (p for d in CKPT_DIRS if d and (p := Path(d).expanduser() / "temporal_ViT-S.pth").exists()),
+    None,
+)
+
+
+@pytest.mark.skipif(CKPT is None, reason="official temporal_ViT-S.pth not found")
+def test_evaluators_agree_on_real_rtaformer_predictions():
+    """Run the released checkpoint on real test frames; both evaluators must give equal numbers."""
+    from m3sgg2.evaluation.action_genome import ActionGenomeEvaluator, frame_from_coco_ag
+    from m3sgg2.models.one_stage.rtaformer.evaluate_recall import BasicSceneGraphEvaluator
+    from m3sgg2.utils.device import resolve_device
+
+    device = resolve_device("auto")
+    model, _, post = build_one_stage_model(
+        "rtaformer",
+        stage="temporal",
+        backbone="vit_small_patch14_dinov2",
+        pretrained_backbone=False,
+        num_ref_frames=4,
+        device=str(device),
+    )
+    state = torch.load(CKPT, map_location="cpu", weights_only=False)
+    model.load_state_dict(
+        {k.removeprefix("module."): v for k, v in state.get("model", state).items()}
+    )
+    model.to(device).eval()
+
+    ds = build_ag_multi("val", SimpleNamespace(ag_path=str(AG_PATH), num_ref_frames=4, eval=True))
+    up = {c: BasicSceneGraphEvaluator(constraint=c) for c in ("with", "no")}
+    ours = {c: ActionGenomeEvaluator(mode="sgdet", constraint=c) for c in ("with", "no")}
+    with torch.no_grad():
+        for i in range(24):  # the first test video(s)
+            img, target = ds[i]
+            out = model(batch(img).to(device))
+            pred = post["dsgg"](out, target["orig_size"][None].to(device))[0]
+            for c, upstream in up.items():
+                upstream.evaluate_scene_graph([target], [pred])
+                ours[c].evaluate_frame(*frame_from_coco_ag(target, pred))
+    for c, upstream in up.items():
+        got = ours[c].summarize()
+        for key, value in upstream.print_stats().items():
+            assert got[key] == pytest.approx(100.0 * float(value), abs=1e-6), f"{c} {key}"

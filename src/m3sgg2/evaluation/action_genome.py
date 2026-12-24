@@ -1,7 +1,7 @@
 """Canonical, bug-free Action Genome Scene Graph Evaluator.
 
 Fixes every evaluation bug identified in m3sgg v1:
-1. reset() clears BOTH per-frame recall lists AND per-predicate hit/count accumulators
+1. reset() clears BOTH per-frame recall lists AND per-predicate recall accumulators
    (fixes v1's silent cumulative mR@K leak across epochs).
 2. Never mutates input prediction dictionaries or tensors in-place.
 3. Explicitly distinguishes logits vs. probabilities (fixes v1's double-softmax on TEMPURA GMM).
@@ -109,11 +109,9 @@ class ActionGenomeEvaluator:
     def reset(self) -> None:
         """Reset ALL accumulators (recall lists AND per-predicate hit/count arrays)."""
         self.frame_recalls: Dict[int, List[float]] = {k: [] for k in self.ks}
-        self.pred_hits: Dict[int, np.ndarray] = {
-            k: np.zeros(NUM_ALL_PREDICATES, dtype=np.int64) for k in self.ks
-        }
-        self.pred_counts: Dict[int, np.ndarray] = {
-            k: np.zeros(NUM_ALL_PREDICATES, dtype=np.int64) for k in self.ks
+        # Per predicate, the recall of every frame that contains it (TEMPURA protocol)
+        self.class_frame_recalls: Dict[int, List[List[float]]] = {
+            k: [[] for _ in range(NUM_ALL_PREDICATES)] for k in self.ks
         }
 
     def _build_ranked_triplets(
@@ -249,11 +247,9 @@ class ActionGenomeEvaluator:
             recall_k = float(np.sum(hit_mask)) / float(num_gt)
             self.frame_recalls[k].append(recall_k)
             frame_r[k] = recall_k
-            for g in range(num_gt):
-                p_cls = int(gt_p_cls[g])
-                self.pred_counts[k][p_cls] += 1
-                if hit_mask[g]:
-                    self.pred_hits[k][p_cls] += 1
+            for p_cls in np.unique(gt_p_cls):
+                in_cls = gt_p_cls == p_cls
+                self.class_frame_recalls[k][int(p_cls)].append(float(hit_mask[in_cls].mean()))
         return frame_r
 
     def summarize(self) -> Dict[str, float]:
@@ -262,24 +258,21 @@ class ActionGenomeEvaluator:
         for k in self.ks:
             recalls = self.frame_recalls[k]
             r_k = float(np.mean(recalls)) * 100.0 if recalls else 0.0
-            per_cls = np.where(
-                self.pred_counts[k] > 0,
-                self.pred_hits[k] / np.maximum(self.pred_counts[k], 1),
-                0.0,
-            )
-            # Standard Nag et al. mR@K averages across all 26 predicates
+            # TEMPURA (Nag et al.) protocol, as in the upstream RTAformer/OED/ImparTail evaluators:
+            # average each predicate's per-frame recall over the frames that contain it, then
+            # average over all 26 predicates (absent predicates count as 0). This is not the same
+            # as pooling hits/counts over frames.
+            per_cls = [np.mean(v) if v else 0.0 for v in self.class_frame_recalls[k]]
             mr_k = float(np.mean(per_cls)) * 100.0 if recalls else 0.0
             out[f"R@{k}"] = r_k
             out[f"mR@{k}"] = mr_k
         return out
 
     def per_predicate_recall(self, k: int = 20) -> Dict[str, float]:
-        """Return per-predicate Recall@K (%) for long-tail diagnostics."""
-        counts = self.pred_counts[k]
-        hits = self.pred_hits[k]
+        """Return per-predicate Recall@K (%), averaged over frames as in mR@K (0 if absent)."""
         return {
-            AG_ALL_PREDICATES[i]: (float(hits[i]) / float(counts[i]) * 100.0 if counts[i] > 0 else 0.0)
-            for i in range(NUM_ALL_PREDICATES)
+            AG_ALL_PREDICATES[i]: float(np.mean(v)) * 100.0 if v else 0.0
+            for i, v in enumerate(self.class_frame_recalls[k])
         }
 
 
@@ -300,3 +293,48 @@ class DualConstraintActionGenomeEvaluator:
 
     def summarize(self) -> Dict[str, Dict[str, float]]:
         return {"with_constraint": self.wc.summarize(), "no_constraint": self.nc.summarize()}
+
+
+def _np(x) -> np.ndarray:
+    return x.detach().cpu().numpy() if hasattr(x, "detach") else np.asarray(x)
+
+
+def _cxcywh_to_xyxy(b: np.ndarray) -> np.ndarray:
+    cx, cy, w, h = b[:, 0], b[:, 1], b[:, 2], b[:, 3]
+    return np.stack([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], axis=1)
+
+
+def frame_from_coco_ag(target: dict, pred: dict) -> Tuple[FrameGroundTruth, FramePrediction]:
+    """Convert one coco_ag target and one one-stage postprocessor result into evaluator inputs.
+
+    `target` is a coco_ag dataset target (person first, normalised cxcywh boxes, one-hot attention,
+    multi-hot spatial/contacting per object). `pred` is one entry of the RTAformer/OED
+    PostProcessDSGG output (pred_boxes cxcywh, pair_idx, *_distribution probabilities).
+    Spatial GT triplets point object -> person, matching FramePrediction's convention.
+    """
+    attn = _np(target["attn_labels"])
+    spat = _np(target["spatial_labels"])
+    cont = _np(target["contacting_labels"])
+    triplets = []
+    for i in range(attn.shape[0]):
+        o = i + 1  # box index of the object; the person is box 0
+        triplets += [(0, o, int(c)) for c in np.flatnonzero(attn[i])]
+        triplets += [(o, 0, NUM_ATTENTION_CLASSES + int(c)) for c in np.flatnonzero(spat[i])]
+        offset = NUM_ATTENTION_CLASSES + NUM_SPATIAL_CLASSES
+        triplets += [(0, o, offset + int(c)) for c in np.flatnonzero(cont[i])]
+    gt = FrameGroundTruth(
+        boxes=_cxcywh_to_xyxy(_np(target["boxes"]).astype(np.float64)),
+        labels=_np(target["labels"]).astype(np.int64),
+        triplets=np.asarray(triplets, dtype=np.int64).reshape(-1, 3),
+    )
+    prediction = FramePrediction(
+        boxes=_cxcywh_to_xyxy(np.asarray(pred["pred_boxes"], dtype=np.float64)),
+        labels=np.asarray(pred["pred_labels"]).astype(np.int64),
+        scores=np.asarray(pred["pred_scores"], dtype=np.float64),
+        pair_idx=np.asarray(pred["pair_idx"]).astype(np.int64),
+        attention_scores=np.asarray(pred["attention_distribution"], dtype=np.float64),
+        spatial_scores=np.asarray(pred["spatial_distribution"], dtype=np.float64),
+        contacting_scores=np.asarray(pred["contacting_distribution"], dtype=np.float64),
+        is_probabilities=True,
+    )
+    return gt, prediction
