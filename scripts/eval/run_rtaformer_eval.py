@@ -20,6 +20,7 @@ from tqdm import tqdm
 
 from m3sgg2.datasets.coco_ag.ag_multi import build as build_ag_multi
 from m3sgg2.datasets.coco_ag.ag_single import build as build_ag_single
+from m3sgg2.datasets.rtaformer_cache import CachedClipDataset, collate_cached
 from m3sgg2.models.one_stage import build_one_stage_model
 from m3sgg2.models.one_stage.common.misc import collate_fn as collate_single
 from m3sgg2.models.one_stage.common.misc_multi import collate_fn as collate_multi
@@ -41,6 +42,8 @@ def main() -> None:
     parser.add_argument("--use-nms-filter", action="store_true")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--out-json", type=Path, default=None)
+    parser.add_argument("--cache", type=Path, default=None,
+                        help="Evaluate from a spatial-output cache (scripts/cache/build_rtaformer_cache.py) instead of images")
     args = parser.parse_args()
 
     device = resolve_device(args.device)
@@ -79,11 +82,16 @@ def main() -> None:
         backbone=args.backbone,
         eval=True,
     )
-    dataset = build_ag_multi("val", ds_args) if args.stage == "temporal" else build_ag_single("val", ds_args)
-    collate_fn = collate_multi if args.stage == "temporal" else collate_single
+    if args.cache:
+        if args.stage != "temporal":
+            raise ValueError("--cache needs --stage temporal")
+        dataset, collate_fn = CachedClipDataset(args.cache, args.num_ref_frames), collate_cached
+    else:
+        dataset = build_ag_multi("val", ds_args) if args.stage == "temporal" else build_ag_single("val", ds_args)
+        collate_fn = collate_multi if args.stage == "temporal" else collate_single
 
     indices = list(range(len(dataset)))
-    if args.only_existing_frames or args.max_videos > 0:
+    if not args.cache and (args.only_existing_frames or args.max_videos > 0):
         frames_root = args.ag_path / "frames"
         selected = []
         seen_vids = set()
@@ -122,13 +130,18 @@ def main() -> None:
 
     t0 = time.time()
     with torch.no_grad():
-        for samples, targets in tqdm(loader, desc="Eval RTAformer"):
-            samples = samples.to(device)
-            if use_amp:
-                with torch.amp.autocast("cuda", dtype=amp_dtype):
-                    outputs = model(samples)
+        for batch in tqdm(loader, desc="Eval RTAformer"):
+            if args.cache:
+                ins, rel, targets = batch
+                outputs = model.forward_from_states(ins.to(device), rel.to(device))
             else:
-                outputs = model(samples)
+                samples, targets = batch
+                samples = samples.to(device)
+                if use_amp:
+                    with torch.amp.autocast("cuda", dtype=amp_dtype):
+                        outputs = model(samples)
+                else:
+                    outputs = model(samples)
 
             for k, v in outputs.items():
                 if isinstance(v, torch.Tensor) and v.dtype in (torch.float16, torch.bfloat16):
