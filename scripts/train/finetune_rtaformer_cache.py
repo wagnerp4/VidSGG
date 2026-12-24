@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from tqdm import tqdm
 
 from m3sgg2.datasets.rtaformer_cache import CachedClipDataset, collate_cached
@@ -40,6 +40,8 @@ def main() -> None:
     p.add_argument("--warmup-ratio", type=float, default=0.05)
     p.add_argument("--clip-max-norm", type=float, default=0.1)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--holdout-frac", type=float, default=0.0,
+                   help="hold out this fraction of videos (split seed 0) for tuning, e.g. a prior-correction tau")
     p.add_argument("--device", default="auto")
     args = p.parse_args()
 
@@ -59,10 +61,13 @@ def main() -> None:
     model.to(device)
     criterion.to(device)
 
-    dataset = CachedClipDataset(args.cache, num_ref_frames=4)
+    full = CachedClipDataset(args.cache, num_ref_frames=4)
+    train_rows, _, holdout_videos = full.video_split(args.holdout_frac)
+    dataset = Subset(full, train_rows)
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True, collate_fn=collate_cached,
                         generator=torch.Generator().manual_seed(args.seed))
-    sampler = PartialAnnotationSampler.from_targets(dataset.targets) if args.impartail else None
+    train_targets = [full.targets[r] for r in train_rows]
+    sampler = PartialAnnotationSampler.from_targets(train_targets) if args.impartail else None
     mask_rng = torch.Generator().manual_seed(args.seed + 1)
 
     trainable = [q for q in model.parameters() if q.requires_grad]
@@ -106,7 +111,7 @@ def main() -> None:
         print(json.dumps(history[-1]))
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "history": history,
+    torch.save({"model": model.state_dict(), "history": history, "holdout_videos": holdout_videos,
                 "args": {k: str(v) for k, v in vars(args).items()}}, args.out)
     print(f"saved {args.out}")
 

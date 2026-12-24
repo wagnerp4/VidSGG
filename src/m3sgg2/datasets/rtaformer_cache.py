@@ -126,6 +126,15 @@ class CachedClipDataset(Dataset):
         refs = [frames[max(0, min(cur + off, last))] for off in self.offsets]
         return [r] + [self.row_of[ref] for ref in refs]
 
+    def video_split(self, holdout_frac: float, seed: int = 0) -> tuple[list[int], list[int], list[str]]:
+        """Rows split by whole videos: (train_rows, holdout_rows, holdout_video_ids).
+        Clips never cross videos, so held-out clips see no training frame."""
+        vids = sorted(self.index["videos"])
+        n_hold = round(holdout_frac * len(vids))
+        held = {vids[i] for i in torch.randperm(len(vids), generator=torch.Generator().manual_seed(seed))[:n_hold]}
+        is_held = [str(v) in held for v in self.index["video_ids"]]
+        return ([r for r, h in enumerate(is_held) if not h], [r for r, h in enumerate(is_held) if h], sorted(held))
+
     def __getitem__(self, r: int):
         x = torch.from_numpy(np.asarray(self.states[self.clip_rows(r)], dtype=np.float32))
         return x[:, 0], x[:, 1], self.targets[r]
