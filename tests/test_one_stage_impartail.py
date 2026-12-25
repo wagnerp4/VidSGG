@@ -56,3 +56,34 @@ def test_criterion_masks_dropped_pairs():
     no_pair1 = dict(kept_all, attn_kept_labels=t["attn_labels"] * torch.tensor([[1.0], [0.0], [1.0]]))
     expected = F.cross_entropy(outputs["pred_attn_logits"][0, [0, 2]], torch.tensor([0, 2]))
     assert torch.allclose(relation_losses([no_pair1], outputs)["loss_attn_ce"], expected)
+
+
+def test_ignore_mode_marks_hidden_positives():
+    t = target([[0], [1], [2]], [[0, 2], [1], [5]], [[3], [3, 4], [16]])
+    sampler = PartialAnnotationSampler.from_targets([t], hidden="ignore")
+    out = sampler.sample(t, 0.1, generator=torch.Generator().manual_seed(0))
+    for f in ("attn", "spatial", "contacting"):
+        kept, labels = out[f"{f}_kept_labels"], t[f"{f}_labels"]
+        assert ((kept != 0) == (labels == 1)).all()  # every positive is kept (1) or ignored (-1)
+
+
+def test_criterion_ignores_hidden_positives():
+    torch.manual_seed(1)
+    outputs = {"pred_attn_logits": torch.randn(1, 2, 4), "pred_spatial_logits": torch.randn(1, 2, 6),
+               "pred_contacting_logits": torch.randn(1, 2, 17)}
+    t = target([[0], [1]], [[0, 2], [1]], [[3], [4]])
+    spatial = t["spatial_labels"].clone()
+    spatial[0, 2] = -1  # hide one of pair 0's two spatial positives
+    kept = {**t, "attn_kept_labels": t["attn_labels"], "spatial_kept_labels": spatial,
+            "contacting_kept_labels": t["contacting_labels"]}
+    got = relation_losses([kept], outputs)["loss_spatial_ce"]
+
+    cols = [0, 1, 3, 4, 5]  # pair 0 without the hidden column 2
+    args = SimpleNamespace(num_attn_classes=3, num_spatial_classes=6, num_contacting_classes=17, alpha=0.5)
+    crit = SetCriterionDSGG(37, 2, matcher=None, weight_dict={}, eos_coef=0.1, losses=[], args=args)
+    probs = outputs["pred_spatial_logits"][0].sigmoid()
+    a = crit._neg_loss(probs[0:1, cols], t["spatial_labels"][0:1, cols], alpha=0.5)  # 1 positive each, so the pooled loss is (a + b) / 2
+    b = crit._neg_loss(probs[1:2], t["spatial_labels"][1:2], alpha=0.5)  # 1 positive each, so the pooled loss is (a + b) / 2
+    assert torch.allclose(got, (a + b) / 2)
+    negative = relation_losses([dict(kept, spatial_kept_labels=spatial.clamp(min=0))], outputs)
+    assert not torch.allclose(got, negative["loss_spatial_ce"])

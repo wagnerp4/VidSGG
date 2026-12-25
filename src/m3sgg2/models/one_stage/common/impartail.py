@@ -11,8 +11,9 @@ multinomial split. Two differences from upstream: masks are redrawn every step, 
 upstream fixes one mask per ratio, and the matcher still sees the full labels.
 
 The criterion reads ``{family}_kept_labels``. A pair with no kept label is dropped from
-that family's loss. In multi-label families a dropped positive turns into a negative,
-as in upstream's _prepare_labels_and_distribution.
+that family's loss. In multi-label families a hidden positive turns into a negative
+(hidden="negative", upstream's _prepare_labels_and_distribution) or is left out of the
+loss (hidden="ignore", stored as -1).
 """
 
 from __future__ import annotations
@@ -28,12 +29,15 @@ def curriculum_ratio(epoch: int) -> float:
 
 
 class PartialAnnotationSampler:
-    def __init__(self, counts: dict[str, torch.Tensor]) -> None:
+    def __init__(self, counts: dict[str, torch.Tensor], hidden: str = "negative") -> None:
+        if hidden not in ("negative", "ignore"):
+            raise ValueError(f"hidden must be 'negative' or 'ignore', not {hidden!r}")
         self.counts = {f: counts[f].double() for f in FAMILIES}
+        self.hidden = hidden
 
     @classmethod
-    def from_targets(cls, targets) -> PartialAnnotationSampler:
-        return cls({f: sum(t[f"{f}_labels"].sum(0) for t in targets) for f in FAMILIES})
+    def from_targets(cls, targets, hidden: str = "negative") -> PartialAnnotationSampler:
+        return cls({f: sum(t[f"{f}_labels"].sum(0) for t in targets) for f in FAMILIES}, hidden)
 
     def keep_probs(self, ratio: float) -> dict[str, torch.Tensor]:
         probs = {}
@@ -43,10 +47,12 @@ class PartialAnnotationSampler:
         return probs
 
     def sample(self, target: dict, ratio: float, generator: torch.Generator | None = None) -> dict:
-        """A copy of ``target`` with ``{family}_kept_labels``: the labels, minus dropped positives."""
+        """A copy of ``target`` with ``{family}_kept_labels``: 1 kept, 0 negative, -1 ignored."""
         out = dict(target)
         for f, p in self.keep_probs(ratio).items():
             labels = target[f"{f}_labels"]
             draw = torch.rand(labels.shape, generator=generator) < p
-            out[f"{f}_kept_labels"] = labels * draw.to(labels.device, labels.dtype)
+            draw = draw.to(labels.device, labels.dtype)
+            kept = labels * draw
+            out[f"{f}_kept_labels"] = kept - labels * (1 - draw) if self.hidden == "ignore" else kept
         return out

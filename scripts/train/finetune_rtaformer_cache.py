@@ -34,6 +34,8 @@ def main() -> None:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--backbone", default="vit_small_patch14_dinov2")
     p.add_argument("--impartail", action="store_true")
+    p.add_argument("--hidden", choices=["negative", "ignore"], default="negative",
+                   help="ImparTail: a hidden positive becomes a negative (upstream) or is left out of the loss")
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--lr", type=float, default=1e-5)
     p.add_argument("--batch-size", type=int, default=4)
@@ -67,7 +69,7 @@ def main() -> None:
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True, collate_fn=collate_cached,
                         generator=torch.Generator().manual_seed(args.seed))
     train_targets = [full.targets[r] for r in train_rows]
-    sampler = PartialAnnotationSampler.from_targets(train_targets) if args.impartail else None
+    sampler = PartialAnnotationSampler.from_targets(train_targets, args.hidden) if args.impartail else None
     mask_rng = torch.Generator().manual_seed(args.seed + 1)
 
     trainable = [q for q in model.parameters() if q.requires_grad]
@@ -77,7 +79,7 @@ def main() -> None:
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda u: min(1.0, (u + 1) / max(1, warmup)))
     weights = criterion.weight_dict
     print(f"device={device} frames={len(dataset)} steps={total} trainable={sum(q.numel() for q in trainable)}"
-          f" impartail={args.impartail}")
+          f" impartail={args.impartail} hidden={args.hidden}")
 
     history = []
     for epoch in range(args.epochs):

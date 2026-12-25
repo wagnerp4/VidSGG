@@ -198,8 +198,8 @@ class SetCriterionDSGG(nn.Module):
             # ImparTail partial annotations (common/impartail.py): drop pairs with no kept label.
             kept = [torch.cat([t[f'{f}_kept_labels'][J] for t, (_, J) in zip(targets, indices)])
                     for f in ('attn', 'spatial', 'contacting')]
-            keep = [k.sum(1) > 0 for k in kept]
-            attn_logits, target_attn_classes = attn_logits[keep[0]], kept[0][keep[0]]
+            keep = [k.eq(1).any(1) for k in kept]  # -1 marks an ignored (hidden) positive
+            attn_logits, target_attn_classes = attn_logits[keep[0]], kept[0][keep[0]].clamp(min=0)
             spatial_probs, target_spatial_classes = spatial_probs[keep[1]], kept[1][keep[1]]
             contacting_probs, target_contacting_classes = contacting_probs[keep[2]], kept[2][keep[2]]
 
@@ -244,7 +244,7 @@ class SetCriterionDSGG(nn.Module):
 
     def _neg_loss(self, pred, gt, weights=None, alpha=0.25):
         pos_inds = gt.eq(1).float()
-        neg_inds = gt.lt(1).float()
+        neg_inds = (gt.lt(1) & gt.ge(0)).float()  # gt < 0: ignored entry
 
         loss = 0
 
