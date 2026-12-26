@@ -223,7 +223,10 @@ def main() -> None:
         temps.append(fit_temperature(logits["attn"][rows], labels["attn"]))
         print(f"fitted attention T = {temps[-1]:.2f}")
     for t in temps:
-        variants.append(("attn-temp", {"T": t}, probs_of({**logits, "attn": logits["attn"] / t})))
+        scaled = {**logits, "attn": logits["attn"] / t}
+        variants.append(("attn-temp", {"T": t}, probs_of(scaled)))
+        for tau in args.family_tau:  # prior shift on the temperature-scaled logits
+            variants.append(("family+temp", {"tau": tau, "T": t}, probs_of(prior.adjust(scaled, obj_label, tau))))
     sizes = [out[f].shape[-1] for f in FAMILIES]
     for factor, (name, params, probs) in itertools.product(args.exclusion, list(variants)):
         cut = np.split(suppress_contradictions(np.concatenate([probs[f] for f in FAMILIES], -1), factor),
