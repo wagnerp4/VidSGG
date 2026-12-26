@@ -6,6 +6,12 @@ name train, the frozen spatial modules stay in eval mode, AdamW with weight deca
 gradient clipping at 0.1 and linear warmup. --impartail masks the predicate losses with
 the upstream curriculum: 40% partial annotations in epoch 0, 10% after.
 
+--reinit-temporal trains stage 2 from scratch the way upstream main.py --stage temporal starts
+from a spatial checkpoint: the temporal heads are copies of the trained spatial heads and every
+other temporal module is freshly initialised (upstream recipe: --epochs 15 --lr 1e-4
+--batch-size 32 --lr-drop 7 --warmup-ratio 0.03). Use it whenever the base checkpoint's
+temporal stage has already seen the training videos.
+
 Evaluate the result with scripts/eval/run_rtaformer_eval.py --cache <test cache>.
 """
 
@@ -39,6 +45,9 @@ def main() -> None:
     p.add_argument("--llr-rate", type=float, default=0.0,
                    help="large-loss rejection: share of predicate negatives with the largest loss per batch")
     p.add_argument("--llr-mode", choices=["reject", "correct"], default="reject")
+    p.add_argument("--reinit-temporal", action="store_true",
+                   help="train stage 2 from scratch: temporal heads copied from the spatial heads")
+    p.add_argument("--lr-drop", type=int, nargs="*", default=[], help="epochs at which lr drops x0.1")
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--lr", type=float, default=1e-5)
     p.add_argument("--batch-size", type=int, default=4)
@@ -58,6 +67,14 @@ def main() -> None:
         num_ref_frames=4, device=str(device))
     ckpt = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     state = {k.removeprefix("module."): v for k, v in ckpt.get("model", ckpt).items()}
+    if args.reinit_temporal:
+        fresh = model.state_dict()
+        for k in state:
+            head = k.split(".")[0]
+            if head.startswith("temporal_") and ("class_embed" in head or "bbox_embed" in head):
+                state[k] = state[k.removeprefix("temporal_")].clone()
+            elif "temporal" in k:
+                state[k] = fresh[k].clone()
     missing, unexpected = model.load_state_dict(state, strict=False)
     if missing or unexpected:
         raise RuntimeError(f"checkpoint mismatch: missing={missing[:5]} unexpected={unexpected[:5]}")
@@ -80,7 +97,9 @@ def main() -> None:
     optimizer = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=1e-4)
     total = args.epochs * len(loader)
     warmup = int(args.warmup_ratio * total)
-    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda u: min(1.0, (u + 1) / max(1, warmup)))
+    drops = [d * len(loader) for d in args.lr_drop]
+    scheduler = torch.optim.lr_scheduler.LambdaLR(
+        optimizer, lambda u: min(1.0, (u + 1) / max(1, warmup)) * 0.1 ** sum(u >= d for d in drops))
     weights = criterion.weight_dict
     print(f"device={device} frames={len(dataset)} steps={total} trainable={sum(q.numel() for q in trainable)}"
           f" impartail={args.impartail} hidden={args.hidden} llr={args.llr_rate}/{args.llr_mode}")
