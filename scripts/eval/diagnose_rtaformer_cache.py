@@ -34,6 +34,7 @@ from m3sgg2.evaluation.diagnostics import (
     suppress_contradictions,
 )
 from m3sgg2.models.one_stage import build_one_stage_model
+from m3sgg2.models.one_stage.common.pair_quality import PairQualityHead
 from m3sgg2.models.one_stage.common.prior_correction import FAMILIES, PredicatePrior
 from m3sgg2.models.one_stage.rtaformer.evaluate_recall import BasicSceneGraphEvaluator
 from m3sgg2.utils.device import resolve_device
@@ -48,16 +49,18 @@ def softmax(z):
     return e / e.sum(-1, keepdims=True)
 
 
-def forward(model, ds, device):
+def forward(model, ds, device, heads=()):
     keys = ("obj", "sub_b", "obj_b", "attn", "spatial", "contacting")
-    parts = {k: [] for k in keys}
+    parts = {k: [] for k in (*keys, *(f"quality{i}" for i in range(len(heads))))}
     with torch.no_grad():
         for ins, rel, _ in DataLoader(ds, batch_size=16, collate_fn=collate_cached):
-            o = model.forward_from_states(ins.to(device), rel.to(device))
+            o = model.forward_from_states(ins.to(device), rel.to(device), return_hidden=bool(heads))
             for k, v in zip(keys, (o["pred_obj_logits"].softmax(-1)[..., :-1], o["pred_sub_boxes"],
                                    o["pred_obj_boxes"], o["pred_attn_logits"][..., :-1],
                                    o["pred_spatial_logits"], o["pred_contacting_logits"])):
                 parts[k].append(v.float().cpu())
+            for i, h in enumerate(heads):
+                parts[f"quality{i}"].append(h(o["ins_hidden"], o["rel_hidden"]).sigmoid().float().cpu())
     return {k: torch.cat(v).numpy().astype(np.float64) for k, v in parts.items()}
 
 
@@ -81,9 +84,12 @@ def gt_labels(out, targets):
     return tuple(np.array(rows).T), {f: np.concatenate(v) for f, v in labels.items()}
 
 
-def score(out, probs, targets, support, matched, min_support):
+def score(out, probs, targets, support, matched, min_support, pair_weight=None):
+    """pair_weight [N, Q] multiplies each pair's object score (pair-quality re-ranking)."""
     n, q = out["obj"].shape[:2]
     obj_score, obj_label = out["obj"].max(-1), out["obj"].argmax(-1)
+    if pair_weight is not None:
+        obj_score = obj_score * pair_weight
     evs = {c: BasicSceneGraphEvaluator(constraint=c) for c in ("with", "no")}
     for r in range(n):
         p = {"pred_scores": np.concatenate([np.ones(q), obj_score[r]]),
@@ -120,6 +126,8 @@ def main() -> None:
     ap.add_argument("--frequency-baseline", action="store_true")
     ap.add_argument("--attn-temp", type=float, nargs="*", default=[], help="attention softmax temperatures")
     ap.add_argument("--fit-attn-temp", action="store_true", help="fit T on matched eval pairs (holdout)")
+    ap.add_argument("--pair-head", type=Path, nargs="*", default=[], help="train_pair_quality.py outputs")
+    ap.add_argument("--alpha", type=float, nargs="*", default=[1.0], help="pair score x quality^alpha")
     ap.add_argument("--exclusion", type=float, nargs="*", default=[],
                     help="also score every variant with contradictions scaled by these factors")
     ap.add_argument("--min-support", type=int, default=10)
@@ -148,7 +156,12 @@ def main() -> None:
         targets = ds.targets
     support = sum(np.concatenate([t[f"{f}_labels"].numpy().sum(0) for f in FAMILIES]) for t in targets)
 
-    out = forward(model, ds, device)
+    heads = []
+    for path in args.pair_head:
+        h = PairQualityHead()
+        h.load_state_dict(torch.load(path, map_location="cpu", weights_only=False)["head"])
+        heads.append(h.to(device).eval())
+    out = forward(model, ds, device, heads)
     matched = gt_labels(out, targets)
     obj_label = out["obj"].argmax(-1)
     logits = {f: out[f] for f in FAMILIES}
@@ -179,14 +192,19 @@ def main() -> None:
                        np.cumsum(sizes)[:-1], -1)
         variants.append((name + "+excl", {**params, "excl": factor}, dict(zip(FAMILIES, cut))))
 
+    variants = [(*v, None) for v in variants]
+    for path, alpha in itertools.product(range(len(heads)), args.alpha):
+        variants.append(("pair-head", {"head": args.pair_head[path].name, "alpha": alpha},
+                         probs_of(logits), out[f"quality{path}"] ** alpha))
+
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "a") as fh:
-        for name, params, probs in variants:
-            res = score(out, probs, targets, support, matched, args.min_support)
+        for name, params, probs, weight in variants:
+            res = score(out, probs, targets, support, matched, args.min_support, weight)
             line = {"checkpoint": str(args.checkpoint), "eval": args.eval_cache, "variant": name, **params, **res}
             fh.write(json.dumps(line) + "\n")
             w, c = res["with"], res["no"]
-            print(f"{name:14} {json.dumps(params):34} WC {w['R@20']:.2f}/{w['mR@20']:.2f}"
+            print(f"{name:14} {json.dumps(params):44} WC {w['R@20']:.2f}/{w['mR@20']:.2f}"
                   f" ({w[f'mR@20_min{args.min_support}']:.2f}) NC {c['R@20']:.2f}/{c['mR@20']:.2f}"
                   f" contra {c['contradiction@20']:.2f}% ECE " + " ".join(f"{v:.3f}" for v in res["ece"].values()),
                   flush=True)
