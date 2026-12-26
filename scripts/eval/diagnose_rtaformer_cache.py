@@ -29,7 +29,9 @@ from m3sgg2.evaluation.action_genome import box_iou_matrix
 from m3sgg2.evaluation.diagnostics import (
     contradiction_rate,
     expected_calibration_error,
+    fit_temperature,
     mean_recall_min_support,
+    suppress_contradictions,
 )
 from m3sgg2.models.one_stage import build_one_stage_model
 from m3sgg2.models.one_stage.common.prior_correction import FAMILIES, PredicatePrior
@@ -60,7 +62,7 @@ def forward(model, ds, device):
 
 
 def gt_labels(out, targets):
-    """Per query: (frame, query) indices matched to a GT pair (both IoU >= 0.5) and its labels."""
+    """Per GT pair: the most confident query matching it (both IoU >= 0.5), as (frame, query) and labels."""
     rows, labels = [], {f: [] for f in FAMILIES}
     for r, t in enumerate(targets):
         gt = t["boxes"].numpy()
@@ -69,7 +71,10 @@ def gt_labels(out, targets):
         o_iou = box_iou_matrix(xyxy(out["obj_b"][r]), xyxy(gt[1:]))
         s_iou = box_iou_matrix(xyxy(out["sub_b"][r]), xyxy(gt[:1]))[:, 0]
         best = o_iou.argmax(1)
-        q = np.flatnonzero((o_iou[np.arange(len(best)), best] >= 0.5) & (s_iou >= 0.5))
+        ok = (o_iou[np.arange(len(best)), best] >= 0.5) & (s_iou >= 0.5)
+        # one query per GT pair: the most confident match; duplicates are trained as background
+        conf = np.where(ok, out["obj"][r].max(-1), -1.0)
+        q = np.array([np.argmax(np.where(best == g, conf, -1.0)) for g in np.unique(best[ok])], dtype=int)
         rows += [(r, i) for i in q]
         for f in FAMILIES:
             labels[f].append(t[f"{f}_labels"].numpy()[best[q]])
@@ -113,6 +118,10 @@ def main() -> None:
     ap.add_argument("--lam", type=float, nargs="*", default=[10.0])
     ap.add_argument("--bound", type=float, nargs="*", default=[0.0], help="0 = no bound")
     ap.add_argument("--frequency-baseline", action="store_true")
+    ap.add_argument("--attn-temp", type=float, nargs="*", default=[], help="attention softmax temperatures")
+    ap.add_argument("--fit-attn-temp", action="store_true", help="fit T on matched eval pairs (holdout)")
+    ap.add_argument("--exclusion", type=float, nargs="*", default=[],
+                    help="also score every variant with contradictions scaled by these factors")
     ap.add_argument("--min-support", type=int, default=10)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--device", default="auto")
@@ -157,6 +166,19 @@ def main() -> None:
         z = prior.adjust(logits, obj_label, tau, lam=lam, bound=bound or None)
         variants.append(("object", {"tau": tau, "lam": lam, "bound": bound}, probs_of(z)))
 
+    temps = list(args.attn_temp)
+    if args.fit_attn_temp:
+        rows, labels = matched
+        temps.append(fit_temperature(logits["attn"][rows], labels["attn"]))
+        print(f"fitted attention T = {temps[-1]:.2f}")
+    for t in temps:
+        variants.append(("attn-temp", {"T": t}, probs_of({**logits, "attn": logits["attn"] / t})))
+    sizes = [out[f].shape[-1] for f in FAMILIES]
+    for factor, (name, params, probs) in itertools.product(args.exclusion, list(variants)):
+        cut = np.split(suppress_contradictions(np.concatenate([probs[f] for f in FAMILIES], -1), factor),
+                       np.cumsum(sizes)[:-1], -1)
+        variants.append((name + "+excl", {**params, "excl": factor}, dict(zip(FAMILIES, cut))))
+
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "a") as fh:
         for name, params, probs in variants:
@@ -164,7 +186,7 @@ def main() -> None:
             line = {"checkpoint": str(args.checkpoint), "eval": args.eval_cache, "variant": name, **params, **res}
             fh.write(json.dumps(line) + "\n")
             w, c = res["with"], res["no"]
-            print(f"{name:9} {json.dumps(params):40} WC {w['R@20']:.2f}/{w['mR@20']:.2f}"
+            print(f"{name:14} {json.dumps(params):34} WC {w['R@20']:.2f}/{w['mR@20']:.2f}"
                   f" ({w[f'mR@20_min{args.min_support}']:.2f}) NC {c['R@20']:.2f}/{c['mR@20']:.2f}"
                   f" contra {c['contradiction@20']:.2f}% ECE " + " ".join(f"{v:.3f}" for v in res["ece"].values()),
                   flush=True)

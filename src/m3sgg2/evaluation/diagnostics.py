@@ -69,3 +69,38 @@ def mean_recall_min_support(class_recall: Sequence[float], support: Sequence[int
     r, n = np.asarray(class_recall, dtype=np.float64), np.asarray(support)
     keep = n >= min_support
     return float(r[keep].mean()) if keep.any() else 0.0
+
+
+def suppress_contradictions(scores: np.ndarray, factor: float = 0.0,
+                            pairs: Sequence[tuple[int, int]] = CONTRADICTORY_PAIRS) -> np.ndarray:
+    """Greedy consistent decoding of [..., 26] predicate scores: visit predicates by descending
+    score, keep one unless it contradicts a predicate already kept, multiply the rest by factor.
+    The top predicate of each family always survives, so With-Constraint results are unchanged."""
+    s = np.asarray(scores, dtype=np.float64)
+    flat = s.reshape(-1, s.shape[-1])
+    conflict = np.zeros((flat.shape[1],) * 2, dtype=bool)
+    for a, b in pairs:
+        conflict[a, b] = conflict[b, a] = True
+    order = np.argsort(-flat, axis=1, kind="stable")
+    kept = np.zeros(flat.shape, dtype=bool)
+    rows = np.arange(len(flat))
+    for j in range(flat.shape[1]):
+        c = order[:, j]
+        kept[rows, c] = ~(kept & conflict[c]).any(1)
+    return np.where(kept, flat, flat * factor).reshape(s.shape)
+
+
+def fit_temperature(logits: np.ndarray, labels: np.ndarray,
+                    grid: Sequence[float] = tuple(np.round(np.arange(0.2, 5.01, 0.05), 2))) -> float:
+    """Softmax temperature from grid minimising NLL; labels are class indices or one-hot rows."""
+    z = np.asarray(logits, dtype=np.float64)
+    y = np.asarray(labels)
+    y = y.argmax(-1) if y.ndim == z.ndim else y
+    best, best_nll = 1.0, np.inf
+    for t in grid:
+        zt = z / t
+        lse = np.log(np.exp(zt - zt.max(-1, keepdims=True)).sum(-1)) + zt.max(-1)
+        nll = float(np.mean(lse - zt[np.arange(len(y)), y]))
+        if nll < best_nll:
+            best, best_nll = float(t), nll
+    return best
