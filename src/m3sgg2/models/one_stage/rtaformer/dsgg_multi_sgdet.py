@@ -89,13 +89,16 @@ class CDNDSGG(nn.Module):
         ins, rel = self.transformer.spatial(src[None], mask[None], self.query_embed.weight, pos[-1][None])[:2]
         return ins[:, 0], rel[:, 0]
 
-    def forward_from_states(self, ins_hs, rel_hs):
+    def forward_from_states(self, ins_hs, rel_hs, return_hidden=False):
         """Temporal stage + heads from cached spatial states [B, F, Q, d] (frame 0 = current,
-        then the reference frames in reference_offsets order). Equals forward() on the images."""
+        then the reference frames in reference_offsets order). Equals forward() on the images.
+        return_hidden adds the final instance and relation query states [B, Q, d]."""
         hopd_out, interaction_decoder_out, temporal_weights = self.transformer.temporal(
             ins_hs, rel_hs, self._embed_dict())
         out = self._heads(hopd_out, interaction_decoder_out)
         out['temporal_weights'] = temporal_weights
+        if return_hidden:
+            out['ins_hidden'], out['rel_hidden'] = hopd_out, interaction_decoder_out
         return out
 
     def set_frozen_spatial_eval(self):
