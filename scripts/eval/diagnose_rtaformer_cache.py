@@ -35,6 +35,7 @@ from m3sgg2.evaluation.diagnostics import (
 )
 from m3sgg2.models.one_stage import build_one_stage_model
 from m3sgg2.models.one_stage.common.pair_quality import PairQualityHead
+from m3sgg2.models.one_stage.common.predicate_refiner import PredicateRefiner, box_depth_features
 from m3sgg2.models.one_stage.common.prior_correction import FAMILIES, PredicatePrior
 from m3sgg2.models.one_stage.rtaformer.evaluate_recall import BasicSceneGraphEvaluator
 from m3sgg2.utils.device import resolve_device
@@ -49,12 +50,24 @@ def softmax(z):
     return e / e.sum(-1, keepdims=True)
 
 
-def forward(model, ds, device, heads=()):
+def forward(model, ds, device, heads=(), refiners=(), depth=None):
     keys = ("obj", "sub_b", "obj_b", "attn", "spatial", "contacting")
-    parts = {k: [] for k in (*keys, *(f"quality{i}" for i in range(len(heads))))}
+    names = [*keys, *(f"quality{i}" for i in range(len(heads)))]
+    names += [f"ref{i}_{f}" for i in range(len(refiners)) for f in FAMILIES]
+    parts = {k: [] for k in names}
+    row = 0
     with torch.no_grad():
         for ins, rel, _ in DataLoader(ds, batch_size=16, collate_fn=collate_cached):
-            o = model.forward_from_states(ins.to(device), rel.to(device), return_hidden=bool(heads))
+            o = model.forward_from_states(ins.to(device), rel.to(device), return_hidden=bool(heads or refiners))
+            ex = None
+            if depth is not None:
+                ex = box_depth_features(torch.from_numpy(depth[row:row + len(ins)]).to(device),
+                                        o["pred_sub_boxes"], o["pred_obj_boxes"])
+            row += len(ins)
+            for i, ref in enumerate(refiners):
+                r = ref(o, ex if ref.num_extra else None)
+                for f, key in zip(FAMILIES, ("pred_attn_logits", "pred_spatial_logits", "pred_contacting_logits")):
+                    parts[f"ref{i}_{f}"].append((r[key][..., :-1] if f == "attn" else r[key]).float().cpu())
             for k, v in zip(keys, (o["pred_obj_logits"].softmax(-1)[..., :-1], o["pred_sub_boxes"],
                                    o["pred_obj_boxes"], o["pred_attn_logits"][..., :-1],
                                    o["pred_spatial_logits"], o["pred_contacting_logits"])):
@@ -128,6 +141,10 @@ def main() -> None:
     ap.add_argument("--fit-attn-temp", action="store_true", help="fit T on matched eval pairs (holdout)")
     ap.add_argument("--pair-head", type=Path, nargs="*", default=[], help="train_pair_quality.py outputs")
     ap.add_argument("--alpha", type=float, nargs="*", default=[1.0], help="pair score x quality^alpha")
+    ap.add_argument("--refiner", type=Path, nargs="*", default=[], help="train_predicate_refiner.py outputs")
+    ap.add_argument("--eval-videos", type=Path,
+                    help="score only the eval_videos of a train_predicate_refiner.py --fold output")
+    ap.add_argument("--depth", type=Path, help="depth.npy of the eval cache (train cache's for holdout)")
     ap.add_argument("--exclusion", type=float, nargs="*", default=[],
                     help="also score every variant with contradictions scaled by these factors")
     ap.add_argument("--min-support", type=int, default=10)
@@ -153,7 +170,11 @@ def main() -> None:
         ds, targets = Subset(train, rows), [train.targets[r] for r in rows]
     else:
         ds = CachedClipDataset(Path(args.eval_cache).expanduser(), num_ref_frames=4)
-        targets = ds.targets
+        targets, rows = ds.targets, None
+        if args.eval_videos:
+            keep = set(torch.load(args.eval_videos, map_location="cpu", weights_only=False)["eval_videos"])
+            rows = [r for r, v in enumerate(ds.index["video_ids"]) if str(v) in keep]
+            ds, targets = Subset(ds, rows), [ds.targets[r] for r in rows]
     support = sum(np.concatenate([t[f"{f}_labels"].numpy().sum(0) for f in FAMILIES]) for t in targets)
 
     heads = []
@@ -161,7 +182,18 @@ def main() -> None:
         h = PairQualityHead()
         h.load_state_dict(torch.load(path, map_location="cpu", weights_only=False)["head"])
         heads.append(h.to(device).eval())
-    out = forward(model, ds, device, heads)
+    refiners = []
+    for path in args.refiner:
+        rk = torch.load(path, map_location="cpu", weights_only=False)
+        ref = PredicateRefiner(use_states=rk["use_states"], num_extra=rk["num_extra"])
+        ref.load_state_dict(rk["refiner"])
+        refiners.append(ref.to(device).eval())
+    depth = None
+    if args.depth:
+        depth = np.load(args.depth).astype(np.float32)
+        if rows is not None:
+            depth = depth[rows]
+    out = forward(model, ds, device, heads, refiners, depth)
     matched = gt_labels(out, targets)
     obj_label = out["obj"].argmax(-1)
     logits = {f: out[f] for f in FAMILIES}
@@ -179,6 +211,12 @@ def main() -> None:
         z = prior.adjust(logits, obj_label, tau, lam=lam, bound=bound or None)
         variants.append(("object", {"tau": tau, "lam": lam, "bound": bound}, probs_of(z)))
 
+    for i, path in enumerate(args.refiner):
+        z = {f: out[f"ref{i}_{f}"] for f in FAMILIES}
+        variants.append(("refiner", {"refiner": path.name}, probs_of(z)))
+        for tau in args.family_tau:
+            variants.append(("refiner+family", {"refiner": path.name, "tau": tau},
+                             probs_of(prior.adjust(z, obj_label, tau))))
     temps = list(args.attn_temp)
     if args.fit_attn_temp:
         rows, labels = matched
