@@ -154,6 +154,10 @@ class SetCriterionDSGG(nn.Module):
         self.register_buffer('empty_weight', empty_weight)
 
         self.alpha = args.alpha
+        # Large-loss rejection (LL-R, Kim et al. CVPR 2022) on the multi-label predicate heads:
+        # the llr_rate share of negatives with the largest loss is treated as an unannotated
+        # positive and left out ("reject") or relabelled positive ("correct"). 0 = off.
+        self.llr_rate, self.llr_mode = 0.0, "reject"
 
 
     def loss_obj_labels(self, outputs, targets, indices, num_interactions, log=True):
@@ -206,6 +210,10 @@ class SetCriterionDSGG(nn.Module):
             spatial_probs, target_spatial_classes = spatial_probs[keep[1]], kept[1][keep[1]]
             contacting_probs, target_contacting_classes = contacting_probs[keep[2]], kept[2][keep[2]]
 
+        if self.training and self.llr_rate > 0:
+            target_spatial_classes = self._large_loss_targets(spatial_probs, target_spatial_classes)
+            target_contacting_classes = self._large_loss_targets(contacting_probs, target_contacting_classes)
+
         target_attn_labels = torch.where(target_attn_classes)[1]
         loss_attn_ce = safe_cross_entropy(attn_logits, target_attn_labels)
         loss_spatial_ce = self._neg_loss(spatial_probs, target_spatial_classes, alpha=self.alpha)
@@ -244,6 +252,18 @@ class SetCriterionDSGG(nn.Module):
             losses['loss_sub_giou'] = loss_sub_giou.sum() / num_interactions
             losses['loss_obj_giou'] = (loss_obj_giou * exist_obj_boxes).sum() / (exist_obj_boxes.sum() + 1e-4)
         return losses
+
+    def _large_loss_targets(self, probs, gt):
+        """Mark the llr_rate share of negatives (gt == 0) with the highest probability, i.e. the
+        largest negative loss, as ignored (-1) or positive (1)."""
+        neg = gt.eq(0)
+        k = int(self.llr_rate * neg.sum().item())
+        if k == 0:
+            return gt
+        top = probs.detach().masked_fill(~neg, -1.0).flatten().topk(k).indices
+        gt = gt.clone().float()
+        gt.view(-1)[top] = -1.0 if self.llr_mode == "reject" else 1.0
+        return gt
 
     def _neg_loss(self, pred, gt, weights=None, alpha=0.25):
         pos_inds = gt.eq(1).float()

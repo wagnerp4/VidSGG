@@ -36,6 +36,9 @@ def main() -> None:
     p.add_argument("--impartail", action="store_true")
     p.add_argument("--hidden", choices=["negative", "ignore"], default="negative",
                    help="ImparTail: a hidden positive becomes a negative (upstream) or is left out of the loss")
+    p.add_argument("--llr-rate", type=float, default=0.0,
+                   help="large-loss rejection: share of predicate negatives with the largest loss per batch")
+    p.add_argument("--llr-mode", choices=["reject", "correct"], default="reject")
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--lr", type=float, default=1e-5)
     p.add_argument("--batch-size", type=int, default=4)
@@ -62,6 +65,7 @@ def main() -> None:
         param.requires_grad = "temporal" in name
     model.to(device)
     criterion.to(device)
+    criterion.llr_rate, criterion.llr_mode = args.llr_rate, args.llr_mode
 
     full = CachedClipDataset(args.cache, num_ref_frames=4)
     train_rows, _, holdout_videos = full.video_split(args.holdout_frac)
@@ -79,7 +83,7 @@ def main() -> None:
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda u: min(1.0, (u + 1) / max(1, warmup)))
     weights = criterion.weight_dict
     print(f"device={device} frames={len(dataset)} steps={total} trainable={sum(q.numel() for q in trainable)}"
-          f" impartail={args.impartail} hidden={args.hidden}")
+          f" impartail={args.impartail} hidden={args.hidden} llr={args.llr_rate}/{args.llr_mode}")
 
     history = []
     for epoch in range(args.epochs):
