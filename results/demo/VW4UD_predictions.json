@@ -1,0 +1,2197 @@
+{
+  "video": "frames/VW4UD.mp4",
+  "checkpoint": "/mnt/f/DATA/VIDEO/checkpoints/rtaformer/temporal_ViT-B.pth",
+  "backbone": "vit_base_patch14_dinov2",
+  "frames": [
+    {
+      "file_name": "frames/VW4UD.mp4/000022.png",
+      "frame_id": 22,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.993
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9923
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.98
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9495
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000023.png",
+      "frame_id": 23,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9942
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9919
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9825
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9521
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000024.png",
+      "frame_id": 24,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9933
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9904
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9734
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "food",
+          "score": 0.9602
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000032.png",
+      "frame_id": 32,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9862
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9759
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9387
+        },
+        {
+          "subject": "person",
+          "predicate": "beneath",
+          "object": "chair",
+          "score": 0.901
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000034.png",
+      "frame_id": 34,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9927
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9837
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9488
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "food",
+          "score": 0.9403
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000046.png",
+      "frame_id": 46,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9896
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9806
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9602
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "table",
+          "score": 0.9392
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000064.png",
+      "frame_id": 64,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9861
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9841
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9476
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.942
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000068.png",
+      "frame_id": 68,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9902
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9875
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.96
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9393
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000069.png",
+      "frame_id": 69,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9893
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9889
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9488
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9333
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000095.png",
+      "frame_id": 95,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9897
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9887
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9817
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9646
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000100.png",
+      "frame_id": 100,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9893
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9892
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9782
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9428
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000106.png",
+      "frame_id": 106,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9904
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9886
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9723
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9536
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000112.png",
+      "frame_id": 112,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9918
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9896
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9831
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9618
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000114.png",
+      "frame_id": 114,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9922
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9892
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9702
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9505
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000135.png",
+      "frame_id": 135,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9913
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9869
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9599
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9379
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000142.png",
+      "frame_id": 142,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9899
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9893
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9665
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "bag",
+          "score": 0.9537
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000147.png",
+      "frame_id": 147,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9853
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9791
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9566
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "table",
+          "score": 0.9292
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000156.png",
+      "frame_id": 156,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9832
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9728
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9394
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "table",
+          "score": 0.9176
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000157.png",
+      "frame_id": 157,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9883
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.976
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9537
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "table",
+          "score": 0.9174
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000159.png",
+      "frame_id": 159,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9892
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9788
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9588
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "table",
+          "score": 0.9218
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000161.png",
+      "frame_id": 161,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9886
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9839
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9537
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "table",
+          "score": 0.9161
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000163.png",
+      "frame_id": 163,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9847
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9806
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9482
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "table",
+          "score": 0.9132
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000164.png",
+      "frame_id": 164,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9836
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9788
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9473
+        },
+        {
+          "subject": "person",
+          "predicate": "beneath",
+          "object": "chair",
+          "score": 0.9084
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000166.png",
+      "frame_id": 166,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9905
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9847
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9542
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "food",
+          "score": 0.9476
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000176.png",
+      "frame_id": 176,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9887
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9873
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9681
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9612
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000179.png",
+      "frame_id": 179,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9901
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.985
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9768
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9538
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000185.png",
+      "frame_id": 185,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9909
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9765
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9612
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "food",
+          "score": 0.9556
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000189.png",
+      "frame_id": 189,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9926
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9814
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9695
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "food",
+          "score": 0.9625
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000190.png",
+      "frame_id": 190,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9942
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9868
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "food",
+          "score": 0.9571
+        },
+        {
+          "subject": "person",
+          "predicate": "sitting_on",
+          "object": "chair",
+          "score": 0.9561
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000194.png",
+      "frame_id": 194,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "food",
+          "score": 0.9767
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9752
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9579
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9323
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000201.png",
+      "frame_id": 201,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9783
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9721
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9654
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9388
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000204.png",
+      "frame_id": 204,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9918
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9842
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9667
+        },
+        {
+          "subject": "person",
+          "predicate": "beneath",
+          "object": "chair",
+          "score": 0.9261
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000206.png",
+      "frame_id": 206,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9916
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9751
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9597
+        },
+        {
+          "subject": "person",
+          "predicate": "beneath",
+          "object": "chair",
+          "score": 0.9152
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000209.png",
+      "frame_id": 209,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9882
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9712
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "table",
+          "score": 0.8899
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "towel",
+          "score": 0.8567
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000219.png",
+      "frame_id": 219,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9871
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.957
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9181
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "towel",
+          "score": 0.8868
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000224.png",
+      "frame_id": 224,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9878
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.95
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "towel",
+          "score": 0.923
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9219
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000227.png",
+      "frame_id": 227,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9645
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9438
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9229
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9145
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000231.png",
+      "frame_id": 231,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9746
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.95
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9238
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9111
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000254.png",
+      "frame_id": 254,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9773
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9528
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9327
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "towel",
+          "score": 0.9239
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000255.png",
+      "frame_id": 255,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9724
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9462
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9274
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "towel",
+          "score": 0.9165
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000269.png",
+      "frame_id": 269,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9828
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9489
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9383
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9228
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000273.png",
+      "frame_id": 273,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "towel",
+          "score": 0.9797
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.965
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9481
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9383
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000282.png",
+      "frame_id": 282,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9728
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9652
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "towel",
+          "score": 0.9058
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.8995
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000285.png",
+      "frame_id": 285,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9524
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9197
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.8566
+        },
+        {
+          "subject": "person",
+          "predicate": "behind",
+          "object": "chair",
+          "score": 0.7669
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000290.png",
+      "frame_id": 290,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9884
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9481
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9306
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.8729
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000291.png",
+      "frame_id": 291,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9765
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9603
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9183
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.8762
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000293.png",
+      "frame_id": 293,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9885
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9126
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.8947
+        },
+        {
+          "subject": "person",
+          "predicate": "behind",
+          "object": "chair",
+          "score": 0.7908
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000297.png",
+      "frame_id": 297,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9862
+        },
+        {
+          "subject": "person",
+          "predicate": "unsure",
+          "object": "table",
+          "score": 0.963
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9454
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9095
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000300.png",
+      "frame_id": 300,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "unsure",
+          "object": "table",
+          "score": 0.9741
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9576
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "food",
+          "score": 0.9247
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9162
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000309.png",
+      "frame_id": 309,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9559
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.938
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9375
+        },
+        {
+          "subject": "person",
+          "predicate": "behind",
+          "object": "chair",
+          "score": 0.7672
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000313.png",
+      "frame_id": 313,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.9263
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9258
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9168
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.9054
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000315.png",
+      "frame_id": 315,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.961
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.9221
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9041
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "table",
+          "score": 0.8938
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000325.png",
+      "frame_id": 325,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "dish",
+          "score": 0.834
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "dish",
+          "score": 0.8114
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "dish",
+          "score": 0.7977
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "table",
+          "score": 0.6168
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000327.png",
+      "frame_id": 327,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "book",
+          "score": 0.7808
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.7584
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "book",
+          "score": 0.72
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "cup/glass/bottle",
+          "score": 0.6892
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000351.png",
+      "frame_id": 351,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9532
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9471
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "food",
+          "score": 0.8553
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "food",
+          "score": 0.7548
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000360.png",
+      "frame_id": 360,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9653
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9339
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "dish",
+          "score": 0.9321
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "food",
+          "score": 0.9248
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000362.png",
+      "frame_id": 362,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.9715
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "dish",
+          "score": 0.8774
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "dish",
+          "score": 0.8476
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "sandwich",
+          "score": 0.8223
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000364.png",
+      "frame_id": 364,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "food",
+          "score": 0.9076
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.8828
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "sandwich",
+          "score": 0.8463
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "food",
+          "score": 0.8272
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000366.png",
+      "frame_id": 366,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.7886
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "dish",
+          "score": 0.6599
+        },
+        {
+          "subject": "person",
+          "predicate": "not_contacting",
+          "object": "chair",
+          "score": 0.6465
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "dish",
+          "score": 0.6215
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000372.png",
+      "frame_id": 372,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "dish",
+          "score": 0.8294
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.7978
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "dish",
+          "score": 0.7727
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "dish",
+          "score": 0.7339
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000383.png",
+      "frame_id": 383,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9819
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.7735
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.6965
+        },
+        {
+          "subject": "person",
+          "predicate": "behind",
+          "object": "chair",
+          "score": 0.664
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000384.png",
+      "frame_id": 384,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9861
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.8626
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "chair",
+          "score": 0.7192
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.6695
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000394.png",
+      "frame_id": 394,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9746
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "cup/glass/bottle",
+          "score": 0.8373
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "cup/glass/bottle",
+          "score": 0.8061
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "cup/glass/bottle",
+          "score": 0.8059
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000395.png",
+      "frame_id": 395,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9577
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.5115
+        },
+        {
+          "subject": "person",
+          "predicate": "in",
+          "object": "towel",
+          "score": 0.5075
+        },
+        {
+          "subject": "person",
+          "predicate": "carrying",
+          "object": "towel",
+          "score": 0.4876
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000396.png",
+      "frame_id": 396,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9053
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "cup/glass/bottle",
+          "score": 0.8371
+        },
+        {
+          "subject": "person",
+          "predicate": "holding",
+          "object": "cup/glass/bottle",
+          "score": 0.8007
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "cup/glass/bottle",
+          "score": 0.7379
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000401.png",
+      "frame_id": 401,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9551
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.5617
+        },
+        {
+          "subject": "person",
+          "predicate": "carrying",
+          "object": "towel",
+          "score": 0.5313
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.4971
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000402.png",
+      "frame_id": 402,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.945
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.5884
+        },
+        {
+          "subject": "person",
+          "predicate": "carrying",
+          "object": "towel",
+          "score": 0.5359
+        },
+        {
+          "subject": "person",
+          "predicate": "covered_by",
+          "object": "towel",
+          "score": 0.4267
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000415.png",
+      "frame_id": 415,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9482
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.6883
+        },
+        {
+          "subject": "person",
+          "predicate": "carrying",
+          "object": "towel",
+          "score": 0.472
+        },
+        {
+          "subject": "person",
+          "predicate": "looking_at",
+          "object": "dish",
+          "score": 0.4169
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000419.png",
+      "frame_id": 419,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9304
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.7131
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.7005
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.5394
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000420.png",
+      "frame_id": 420,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9197
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.7023
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.618
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.4713
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000430.png",
+      "frame_id": 430,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.8498
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.591
+        },
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.4734
+        },
+        {
+          "subject": "person",
+          "predicate": "in_front_of",
+          "object": "dish",
+          "score": 0.4535
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000436.png",
+      "frame_id": 436,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9674
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.6435
+        },
+        {
+          "subject": "person",
+          "predicate": "carrying",
+          "object": "towel",
+          "score": 0.5451
+        },
+        {
+          "subject": "person",
+          "predicate": "covered_by",
+          "object": "towel",
+          "score": 0.4414
+        }
+      ]
+    },
+    {
+      "file_name": "frames/VW4UD.mp4/000438.png",
+      "frame_id": 438,
+      "triplets": [
+        {
+          "subject": "person",
+          "predicate": "not_looking_at",
+          "object": "towel",
+          "score": 0.9754
+        },
+        {
+          "subject": "person",
+          "predicate": "on_the_side_of",
+          "object": "towel",
+          "score": 0.6135
+        },
+        {
+          "subject": "person",
+          "predicate": "carrying",
+          "object": "towel",
+          "score": 0.5221
+        },
+        {
+          "subject": "person",
+          "predicate": "covered_by",
+          "object": "towel",
+          "score": 0.4667
+        }
+      ]
+    }
+  ]
+}
