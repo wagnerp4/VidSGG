@@ -1,0 +1,28 @@
+name: rtaformer_vit_b14_ag
+data:
+  dataset: action_genome
+  data_root: /mnt/f/DATA/VIDEO/action_genome
+  annotation_format: coco
+  subset: full
+  num_workers: 4
+model:
+  name: rtaformer
+  family: one_stage
+  backbone: vit_base_patch14_dinov2
+  stage: temporal
+  mode: sgdet
+  hidden_dim: 256
+  num_queries: 100
+  dec_layers_hopd: 6
+  dec_layers_interaction: 6
+  num_ref_frames: 4
+debiasing:
+  method: none
+train:
+  epochs: 15
+  batch_size: 32
+  lr: 1.0e-4
+  lr_drop: [7]
+  seed: 42
+  device: auto
+  output_dir: outputs/rtaformer_vit_b14

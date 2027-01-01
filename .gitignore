@@ -1,46 +1,72 @@
+# Byte-compiled / Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+.uv-cache/
+
+# Data, checkpoints, and outputs
+/data/
+/exps/
+/output/
+/outputs/
+/checkpoints/
+/runs/
+*.pth
+*.pt
+*.tar
+*.ckpt
+*.pkl
+*.h5
+*.mp4
+*.avi
+
+# Cloned upstream reference repos (fetched via scripts/setup/fetch_baselines.sh)
+third_party/*
+!third_party/.gitkeep
+
+# Logs & caches
+*.log
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db
+
+# --- carried over from m3sgg v1 .gitignore ---
 ./models/
 output
 assets2
-
 action_genome
 fasterRCNN/models/faster_rcnn_ag.pth
 dataloader/*pkl
 ./lib/fpn
 __pycache__
-
 .env
 .venv
-.ruff_cache/
 # .streamlit/
-
-*.pth
-*.pt
-*.pkl
-*.pt
-*.pth
-*.pt
-*.pkl
-*.pt
-
 docs/_build/
-
 # Experiment configs - ignore all except base configs
 # TODO: Update to src
 lib/configs/experiments/*
 !lib/configs/experiments/action_genome_small.yaml
-
 data/*
 !data/README.md
-
 temp_uploads/
 TRACE/
 OED_old/
 test_cache/
-
 .vscode/
-
 src/m3sgg.egg-info/
-
 # Build artifacts
 fasterRCNN/lib/build/
 fasterRCNN/lib/*.egg-info/
@@ -48,9 +74,5 @@ fasterRCNN/lib/*.so
 fasterRCNN/lib/*.pyd
 fasterRCNN/lib/*.dll
 fasterRCNN/lib/*.dylib
-
 # Python build artifacts
-build/
-dist/
-*.egg-info/
 *.egg
