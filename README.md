@@ -1,90 +1,115 @@
-<div align="center" style="font-size: 200%;">
-
 # M3SGG
 
-[![Documentation](https://img.shields.io/github/actions/workflow/status/wagnerp4/m3Sgg/docs.yml?label=docs&color=337ab7)](https://wagnerp4.github.io/m3Sgg/)
 [![Python](https://img.shields.io/badge/python-3.10%2B-337ab7?logo=python&logoColor=ffffff)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/github/license/wagnerp4/m3Sgg?color=337ab7)](https://github.com/wagnerp4/m3Sgg/blob/main/LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/wagnerp4/m3Sgg?color=337ab7)](https://github.com/wagnerp4/m3Sgg/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/wagnerp4/m3Sgg?color=337ab7)](https://github.com/wagnerp4/m3Sgg/network/members)
-[![GitHub Contributors](https://img.shields.io/github/contributors/wagnerp4/m3Sgg?color=337ab7)](https://github.com/wagnerp4/m3Sgg/graphs/contributors)
+[![GitHub Stars](https://img.shields.io/github/stars/wagnerp4/m3sgg?color=337ab7)](https://github.com/wagnerp4/m3sgg/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/wagnerp4/m3sgg?color=337ab7)](https://github.com/wagnerp4/m3sgg/network/members)
+[![GitHub Contributors](https://img.shields.io/github/contributors/wagnerp4/m3sgg?color=337ab7)](https://github.com/wagnerp4/m3sgg/graphs/contributors)
 
-</div>
+**Video Scene Graph Generation (VidSGG) on Action Genome: test every model on the same data and metric, then distil the best into a small model that runs anywhere.**
 
-Modular, multi-modal scene graph detection (M3SGG) offers a framework for training Video Scene Graph Generation (VidSGG) models based on transformer-based deep lLearning approaches. A `feature module` and `language module` offer the ability to pre- and
-post-process input and output data of the core training algorithm represented by the `sgg module`. 
-The code builds on top of the paper [Spatial-Temporal Transformer for Dynamic Scene Graph Generation, ICCV 2021] with it's associated repository (https://github.com/yrcong/STTran).
+Every one-stage and two-stage VidSGG family in this repo is evaluated with one canonical Action Genome evaluator (With and No Constraint, R@10/20/50/100 and mR@10/20/50/100). The measured numbers below come from that evaluator.
 
-**Disclaimer**: This README.md serves as a summarization of the actual documentation found on https://wagnerp4.github.io/m3Sgg/. Please refer to it for a detailed installation guide and the api reference.
+## Goals
 
-# Installation
-- Python 3.10+ (tested with Python 3.10.0)
-- CUDA-compatible GPU (recommended)
+**Main quest: distil the zoo.** Benchmark every VidSGG family on the same data, metric and hardware, then use the best of them as teachers for one small student that runs on a CPU, a consumer GPU or a laptop.
 
-**PyTorch Installation (Required)**: PyTorch and torchvision (https://pytorch.org/) are not included as dependencies to allow users to choose the appropriate version for their system. Install them manually before installing the main dependencies:
+**Side quest: our own models.** Alongside distillation, design new lightweight scene-graph heads that build on what the zoo shows works, and test them under the same protocol. Open directions:
+- temporal models that reuse spatial features across frames (the RTAformer cache and temporal fine-tune scripts are the first step);
+- long-tail debiasing of the predicate heads (ImparTail-style loss masking, post-hoc prior correction);
+- architectures chosen by measured latency on the target device, not by parameter count alone.
 
-**Windows Installation:**e
-```powershell
-uv venv --python 3.10.0 # Create a local .venv
-.venv\Scripts\activate.ps1 # Activate it
-uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121 # PyTorch with CUDA
-uv pip install -e . # All remaining deps
-```
+## Results
 
-# Model Checkpoints
-- Feature Module: A pretrained FasterRCNN model for Action Genome can be download [here](https://drive.google.com/file/d/1-u930Pk0JYz3ivS6V_HNTM1D5AxmN5Bs/view?usp=sharing). To use it extract it to this path `fasterRCNN/models/faster_rcnn_ag.pth`. Details on building it can be found at https://github.com/jwyang/faster-rcnn.pytorch.
-- SGG Module: We provide a [checkpoint-link](https://drive.google.com/drive/folders/12yc-D4n3Ine7jWX2cDlBMX6zFl4s2yyt?usp=drive_link) for some models with auto-detection to try with the streamlit app. Please put it under `data/checkpoints/best_model.tar` or provide it as path in streamlit. If you want to try a different model to assess it's performance, follow the below training guide and place the checkpoint path.
-- Language Module: All models are downloaded automatically from huggingface.
-    - Summarization: T5, Pegasus
-    - General tasks: Gemma3
+### RTAformer on Action Genome (SGDet)
 
-# Dataset
-Action Genome: We use the dataset [Action Genome](https://www.actiongenome.org/#download) to train/evaluate our method. Please process the downloaded dataset with the [Toolkit](https://github.com/JingweiJ/ActionGenome). Our [checkpoint-link](https://drive.google.com/drive/folders/12yc-D4n3Ine7jWX2cDlBMX6zFl4s2yyt?usp=drive_link) also provides a small ActionGenome subset ($A_{200}$).
-In the experiments for SGCLS/SGDET, we only keep bounding boxes with short edges larger than 16 pixels. Please download the file [object_bbox_and_relationship_filtersmall.pkl](https://drive.google.com/file/d/19BkAwjCw5ByyGyZjFo174Oc3Ud56fkaT/view?usp=sharing) and put it in the ```data``` directory.
+Action Genome test, SGDet, IoU 0.5. "Paper" is the RTAformer Table 1 value quoted in `scripts/setup/fetch_baselines.sh`. "Ours" is this repo's evaluator on **the first 200 test videos** of `ag_test_coco_style.json` (6,351 frames), using the released checkpoint `temporal_ViT-S.pth`, on a GTX 1060 6 GB. It is a subset, not the full 1,750-video test set, so numbers can differ from the paper by a few points.
 
-# Training and Evaluation
-Here is a quick command to get you going in the training, using the default model on easy mode:
+| Model | Protocol | WC R@20 | WC mR@20 | NC R@20 | NC mR@20 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| RTAformer ViT-S/14 | Paper | 45.1 | 30.9 | 49.7 | 45.0 |
+| RTAformer ViT-S/14 | Ours, 200 videos | 45.45 | 30.03 | 50.22 | 45.87 |
+
+Full metrics for our ViT-S run (200 videos):
+
+| Constraint | R@10 | R@20 | R@50 | R@100 | mR@10 | mR@20 | mR@50 | mR@100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| With Constraint | 38.41 | 45.45 | 51.07 | 54.99 | 23.68 | 30.03 | 33.92 | 36.85 |
+| No Constraint | 40.43 | 50.22 | 57.89 | 62.26 | 28.37 | 45.87 | 56.76 | 61.32 |
+
+Inference speed on GTX 1060 6 GB: **0.8 frames/s** for ViT-S (temporal stage, 4 reference frames, bf16 autocast emulated on Pascal). This includes frame loading from disk.
+
+Not measured yet (paper values shown for reference):
+
+| Model | Paper WC R@20 / mR@20 | Paper NC R@20 / mR@20 | Status |
+| --- | ---: | ---: | --- |
+| RTAformer ViT-B/14 | 50.1 / 35.6 | 55.0 / 50.7 | checkpoint present, eval not run |
+| RTAformer ViT-L/14 | 52.9 / 38.3 | 57.8 / 53.5 | checkpoint not available locally |
+
+The `spatial_base.pth` checkpoint stores no backbone weights, so it is not evaluated (see `scripts/eval/run_test_subset.sh`).
+
+### Model zoo
+
+| Model | Type | Status in this repo | Used via |
+| --- | --- | --- | --- |
+| RTAformer (ACCV 2026) | One-stage, DINOv2 ViT-S/B/L-14, temporal | ViT-S measured (subset); ViT-B checkpoint present; demo rendered with ViT-B | `m3sgg2.models.one_stage.rtaformer`, `scripts/eval/run_rtaformer_eval.py` |
+| UNO (WACV 2026) | One-stage, DINOv2 object-centric slots | implemented, no evaluation yet | `m3sgg2.models.one_stage.uno` |
+| OED (CVPR 2024) | One-stage, ResNet-50 DETR + PRM | implemented, no evaluation yet | `m3sgg2.models.one_stage.oed` |
+| STTran, DSG-DETR, TEMPURA, STKET | Two-stage, cached detector proposals | implemented, no evaluation yet | `m3sgg2.models.two_stage` |
+| ImparTail (CVPR 2025) | Curriculum loss-masking debiaser | implemented as a loss, no evaluation yet | `m3sgg2.models.two_stage.impartail_loss` |
+
+## Demo: RTAformer ViT-B on an Action Genome test clip
+
+Clip `frames/VW4UD.mp4` (73 annotated frames). It was picked by a rule fixed before looking at any model output: at least 50 annotated frames, at most 6 object classes, then the most predicate types in the ground truth (`scripts/demo/select_demo_clip.py`). It was not picked for how well the model does on it, so it is not representative of the benchmark numbers above.
+
+Each frame shows the top-4 predicted triplets (person → predicate → object). The white box is the person; the coloured boxes are the objects in the listed triplets.
+
+![RTAformer ViT-B predictions on an Action Genome test clip](assets/demo_rtaformer_vitb.gif)
+
+Predictions for every frame are in [`results/demo/VW4UD_predictions.json`](results/demo/VW4UD_predictions.json). To regenerate:
+
 ```bash
-python scripts/training/training.py -mode predcls -datasize large -data_path data/action_genome -model sttran
-```
-For detailed training commands, model-specific configurations, batch training scripts, and evaluation procedures, see the complete documentation [Training Documentation](https://wagnerp4.github.io/m3sgg/training.html) containing a complete training guide with all modes, models, and advanced configurations.
-
-# Streamlit Web App
-Watch the VidSgg demo video:
-
-<div align="center">
-  <a href="https://youtu.be/VeVcv9HD2t8">
-    <img src="https://img.youtube.com/vi/VeVcv9HD2t8/maxresdefault.jpg" alt="VidSgg Demo Video" style="width:100%;max-width:800px;border-radius:8px;box-shadow:0 4px 8px rgba(0,0,0,0.1);">
-  </a>
-  <br>
-  <p><strong>Click the thumbnail above to watch the full demo on YouTube</strong></p>
-</div>
-
-Start the interface:
-```powershell
-streamlit run scripts/apps/streamlit.py # The application will open at `http://localhost:8501`.
-```
-**Requirements:** The streamlit interface requires all dependencies and certain files for local testing: [object_bbox_and_relationship_filtersmall.pkl](https://drive.google.com/file/d/19BkAwjCw5ByyGyZjFo174Oc3Ud56fkaT/view?usp=sharing), put it in the ```data``` directory. Also a [checkpoint file](https://drive.google.com/drive/folders/12yc-D4n3Ine7jWX2cDlBMX6zFl4s2yyt?usp=drive_link) and video should be ready to drag into the respective fields.
-
-**Bug Notice:** The main generation process can take up several minutes still, using cpu instead of cuda gpu as it is not well optimized. Depending on the platform, also video generation can cause codec issues. Please make sure to use one the following: `avc1`, `mp4v`, `XVID`, `MJPG`, `H264`.
-
-# Local Development
-```shell
-# Run all tests
-python -m pytest tests/
-
-# Run specific categories
-python -m pytest tests/unit/
-python -m pytest tests/integration/
-python -m pytest tests/performance/
-
-# With coverage
-python -m pytest tests/ --cov=src/m3sgg --cov-report=html
-
-# Build docs
-cd docs && .\make.bat html
-Start-Process ".\_build\html\index.html"
+python scripts/demo/render_rtaformer_demo.py \
+  --ag-path /path/to/action_genome \
+  --checkpoint /path/to/checkpoints/rtaformer/temporal_ViT-B.pth \
+  --backbone vit_base_patch14_dinov2 --video frames/VW4UD.mp4 \
+  --out-gif assets/demo_rtaformer_vitb.gif --out-json results/demo/VW4UD_predictions.json
 ```
 
-# Hardware
-Training was run on a single  NVIDIA RTX 3090 TI GPU for both training and testing.
+## Installation
+
+- Python 3.10 (tested with 3.10.19).
+- PyTorch with CUDA. Pascal GPUs (GTX 10xx, compute capability 6.1) need torch 2.5.1 with cu124. Newer CUDA builds exclude sm_61, and `m3sgg2.utils.device.resolve_device` then silently falls back to the CPU.
+
+```bash
+uv venv --python 3.10 && source .venv/bin/activate
+# Pascal (e.g. GTX 1060)
+uv pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu124
+# Ampere or newer: uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+uv pip install -e ".[dev]"
+python -m pytest -o addopts="" tests/test_*.py   # v2 tests
+```
+
+Optional: `bash scripts/setup/fetch_baselines.sh` clones the upstream reference repositories into `third_party/` (gitignored).
+
+## Data and checkpoints
+
+- **Action Genome**: annotations in COCO style (`ag_test_coco_style.json`, `ag_train_coco_style.json`) and extracted frames. Frames are extracted from the Charades videos with `scripts/data/dump_ag_frames.py`; verify the layout with `scripts/data/prepare_action_genome.py --check`.
+- **Checkpoints** are not redistributed here. Expected layout: `checkpoints/rtaformer/temporal_ViT-S.pth`, `temporal_ViT-B.pth`. The `SHA256SUMS` file in that directory lists the expected checksums.
+- `scripts/eval/run_test_subset.sh` evaluates the ViT-S and ViT-B checkpoints on the first `N` test videos (default 200). To run only ViT-S, delete the ViT-B `run_one` line first.
+
+## History
+
+The v1 code (Faster R-CNN based, Streamlit app, Sphinx docs) is still in the history of this repo, and its last state is commit `04542d4`. The v2 code in `src/m3sgg2/` is the current codebase. It was merged into this repo from the former `m3sgg2` repository (history preserved).
+
+## Roadmap
+
+1. Evaluate RTAformer ViT-B and ViT-L on the same 200-video subset, then on the full test set.
+2. Run OED, UNO, and the two-stage models under the same evaluator, with and without ImparTail.
+3. Distil the best teacher into a small student and measure latency on CPU, Apple GPU and the browser.
+
+## References
+
+1. RTAformer. *ACCV 2026.* Action Genome SGDet numbers as quoted in `scripts/setup/fetch_baselines.sh`.
+2. Y. Cong et al. *Spatial-Temporal Transformer for Dynamic Scene Graph Generation (STTran).* ICCV 2021. https://github.com/yrcong/STTran
+3. J. Ji et al. *Action Genome: Actions as Compositions of Spatio-Temporal Scene Graphs.* CVPR 2020.
+4. Action Genome toolkit: https://github.com/JingweiJ/ActionGenome
