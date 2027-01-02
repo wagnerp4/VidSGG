@@ -36,7 +36,6 @@ run_one() {
     2>&1 | tr '\r' '\n' | grep -vE "it/s\]|s/it\]" | tee "${OUT_DIR}/${name}_test${N}.log"
 }
 
-# spatial_base.pth is not evaluated here: it stores no backbone weights (only the 256-d transformer
-# and heads), and this script builds with pretrained_backbone=False, so the backbone would be random.
+# spatial_base.pth is not evaluated: it is the initialisation for spatial-stage training, not a finished model.
 run_one "rtaformer_temporal_vits" temporal vit_small_patch14_dinov2 temporal_ViT-S.pth
 run_one "rtaformer_temporal_vitb" temporal vit_base_patch14_dinov2 temporal_ViT-B.pth

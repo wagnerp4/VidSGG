@@ -1,13 +1,22 @@
+<p align="center">
+  <img src="assets/banner.png" alt="M3SGG: a fox drawn as a scene graph next to the model families one-stage, two-stage, temporal and debiasing" width="800"/>
+</p>
+
+<div align="center">
+
 # M3SGG
 
+[![Documentation](https://img.shields.io/github/actions/workflow/status/wagnerp4/m3sgg/docs.yml?label=docs&color=337ab7)](https://wagnerp4.github.io/m3sgg/)
 [![Python](https://img.shields.io/badge/python-3.10%2B-337ab7?logo=python&logoColor=ffffff)](https://www.python.org/downloads/)
 [![GitHub Stars](https://img.shields.io/github/stars/wagnerp4/m3sgg?color=337ab7)](https://github.com/wagnerp4/m3sgg/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/wagnerp4/m3sgg?color=337ab7)](https://github.com/wagnerp4/m3sgg/network/members)
 [![GitHub Contributors](https://img.shields.io/github/contributors/wagnerp4/m3sgg?color=337ab7)](https://github.com/wagnerp4/m3sgg/graphs/contributors)
 
-**Video Scene Graph Generation (VidSGG) on Action Genome: test every model on the same data and metric, then distil the best into a small model that runs anywhere.**
+**Distilling a zoo of video scene graph models into the best lightweight one that runs anywhere**
 
-Every one-stage and two-stage VidSGG family in this repo is evaluated with one canonical Action Genome evaluator (With and No Constraint, R@10/20/50/100 and mR@10/20/50/100). The measured numbers below come from that evaluator.
+The aim is to benchmark every video scene graph generation (VidSGG) family on the same Action Genome data, metric and devices, and use the best as teachers for one small student model. So far one checkpoint is measured.
+
+</div>
 
 ## Goals
 
@@ -22,7 +31,7 @@ Every one-stage and two-stage VidSGG family in this repo is evaluated with one c
 
 ### RTAformer on Action Genome (SGDet)
 
-Action Genome test, SGDet, IoU 0.5. "Paper" is the RTAformer Table 1 value quoted in `scripts/setup/fetch_baselines.sh`. "Ours" is this repo's evaluator on **the first 200 test videos** of `ag_test_coco_style.json` (6,351 frames), using the released checkpoint `temporal_ViT-S.pth`, on a GTX 1060 6 GB. It is a subset, not the full 1,750-video test set, so numbers can differ from the paper by a few points.
+Action Genome test, SGDet, IoU 0.5. "Paper" is RTAformer Table 1 [1] on the full test set. "Ours" is the RTAformer evaluator ported into this repo (`scripts/eval/run_rtaformer_eval.py`) on **the first 200 test videos** of `ag_test_coco_style.json` (6,351 frames), using the released checkpoint `temporal_ViT-S.pth`, on a GTX 1060 6 GB. It is a subset, not the full 1,750-video test set, so numbers can differ from the paper by a few points.
 
 | Model | Protocol | WC R@20 | WC mR@20 | NC R@20 | NC mR@20 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -43,9 +52,9 @@ Not measured yet (paper values shown for reference):
 | Model | Paper WC R@20 / mR@20 | Paper NC R@20 / mR@20 | Status |
 | --- | ---: | ---: | --- |
 | RTAformer ViT-B/14 | 50.1 / 35.6 | 55.0 / 50.7 | checkpoint present, eval not run |
-| RTAformer ViT-L/14 | 52.9 / 38.3 | 57.8 / 53.5 | checkpoint not available locally |
+| RTAformer ViT-L/14 | 52.9 / 38.3 | 57.8 / 53.5 | [released](https://github.com/sejong-rcv/RTAformer/releases/tag/v1.0.0), not downloaded, eval not run |
 
-The `spatial_base.pth` checkpoint stores no backbone weights, so it is not evaluated (see `scripts/eval/run_test_subset.sh`).
+`spatial_base.pth` is the initialisation for spatial-stage training, not a finished model, so it is not evaluated.
 
 ### Model zoo
 
@@ -54,7 +63,7 @@ The `spatial_base.pth` checkpoint stores no backbone weights, so it is not evalu
 | RTAformer (ACCV 2026) | One-stage, DINOv2 ViT-S/B/L-14, temporal | ViT-S measured (subset); ViT-B checkpoint present; demo rendered with ViT-B | `m3sgg2.models.one_stage.rtaformer`, `scripts/eval/run_rtaformer_eval.py` |
 | UNO (WACV 2026) | One-stage, DINOv2 object-centric slots | implemented, no evaluation yet | `m3sgg2.models.one_stage.uno` |
 | OED (CVPR 2024) | One-stage, ResNet-50 DETR + PRM | implemented, no evaluation yet | `m3sgg2.models.one_stage.oed` |
-| STTran, DSG-DETR, TEMPURA, STKET | Two-stage, cached detector proposals | implemented, no evaluation yet | `m3sgg2.models.two_stage` |
+| STTran, DSG-DETR, TEMPURA, STKET | Two-stage, cached detector proposals | v1 code only, not ported to v2, no evaluation under this protocol | `m3sgg.core.models` (v1) |
 | ImparTail (CVPR 2025) | Curriculum loss-masking debiaser | implemented as a loss, no evaluation yet | `m3sgg2.models.two_stage.impartail_loss` |
 
 ## Demo: RTAformer ViT-B on an Action Genome test clip
@@ -78,7 +87,7 @@ python scripts/demo/render_rtaformer_demo.py \
 ## Installation
 
 - Python 3.10 (tested with 3.10.19).
-- PyTorch with CUDA. Pascal GPUs (GTX 10xx, compute capability 6.1) need torch 2.5.1 with cu124. Newer CUDA builds exclude sm_61, and `m3sgg2.utils.device.resolve_device` then silently falls back to the CPU.
+- PyTorch with CUDA. Pascal GPUs (GTX 10xx, compute capability 6.1) need torch 2.5.1 with cu124. Newer CUDA builds exclude sm_61, and `m3sgg2.utils.device.resolve_device` then falls back to the CPU with a warning.
 
 ```bash
 uv venv --python 3.10 && source .venv/bin/activate
@@ -94,12 +103,12 @@ Optional: `bash scripts/setup/fetch_baselines.sh` clones the upstream reference 
 ## Data and checkpoints
 
 - **Action Genome**: annotations in COCO style (`ag_test_coco_style.json`, `ag_train_coco_style.json`) and extracted frames. Frames are extracted from the Charades videos with `scripts/data/dump_ag_frames.py`; verify the layout with `scripts/data/prepare_action_genome.py --check`.
-- **Checkpoints** are not redistributed here. Expected layout: `checkpoints/rtaformer/temporal_ViT-S.pth`, `temporal_ViT-B.pth`. The `SHA256SUMS` file in that directory lists the expected checksums.
+- **Checkpoints** are not redistributed here. Download them from the [RTAformer release](https://github.com/sejong-rcv/RTAformer/releases/tag/v1.0.0) and point `CKPT_DIR` (subset script) or `--checkpoint` at them.
 - `scripts/eval/run_test_subset.sh` evaluates the ViT-S and ViT-B checkpoints on the first `N` test videos (default 200). To run only ViT-S, delete the ViT-B `run_one` line first.
 
 ## History
 
-The v1 code (Faster R-CNN based, Streamlit app, Sphinx docs) is still in the history of this repo, and its last state is commit `04542d4`. The v2 code in `src/m3sgg2/` is the current codebase. It was merged into this repo from the former `m3sgg2` repository (history preserved).
+The v1 code (Faster R-CNN based, Streamlit app, Sphinx docs) is still in this repo (`src/m3sgg/`, `fasterRCNN/`, `docs/`); its last v1-only state is commit `04542d4`. The documentation site describes v1. The v2 code in `src/m3sgg2/` is the current codebase. It was merged into this repo from the former `m3sgg2` repository (history preserved).
 
 ## Roadmap
 
@@ -109,7 +118,7 @@ The v1 code (Faster R-CNN based, Streamlit app, Sphinx docs) is still in the his
 
 ## References
 
-1. RTAformer. *ACCV 2026.* Action Genome SGDet numbers as quoted in `scripts/setup/fetch_baselines.sh`.
+1. RTAformer. ACCV 2026. [arXiv:2610.20091](https://arxiv.org/abs/2610.20091), [code](https://github.com/sejong-rcv/RTAformer)
 2. Y. Cong et al. *Spatial-Temporal Transformer for Dynamic Scene Graph Generation (STTran).* ICCV 2021. https://github.com/yrcong/STTran
 3. J. Ji et al. *Action Genome: Actions as Compositions of Spatio-Temporal Scene Graphs.* CVPR 2020.
 4. Action Genome toolkit: https://github.com/JingweiJ/ActionGenome
